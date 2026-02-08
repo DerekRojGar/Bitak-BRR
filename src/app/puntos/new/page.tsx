@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -11,13 +12,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Loader2, ArrowLeft } from 'lucide-react';
+import { Sparkles, Loader2, ArrowLeft, Save } from 'lucide-react';
 import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
 import Link from 'next/link';
+import { useUser } from '@/firebase';
 
 const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
 
-// Lista de responsables ordenada alfabéticamente para facilitar la localización
 const RESPONSABLES: Responsable[] = [
   'Andrea Flores',
   'Arturo Sánchez',
@@ -38,12 +39,15 @@ const RESPONSABLES: Responsable[] = [
 
 export default function NewPuntoPage() {
   const router = useRouter();
+  const { user, isUserLoading } = useUser();
   const { addPunto, puntos } = usePuntosStore();
+  
   const [description, setDescription] = useState('');
   const [targetDate, setTargetDate] = useState('');
   const [nave, setNave] = useState<Nave>('Nave 04');
   const [responsable, setResponsable] = useState<Responsable>('Todos');
   const [isSuggesting, setIsSuggesting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [suggestionReason, setSuggestionReason] = useState('');
 
   const handleSuggestDate = async () => {
@@ -70,16 +74,17 @@ export default function NewPuntoPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description || !targetDate) return;
+    if (!description || !targetDate || !user) return;
 
+    setIsSubmitting(true);
     const now = new Date().toISOString();
     const newPunto: Punto = {
       id: crypto.randomUUID(),
       description,
       createdAt: now,
-      updatedAt: now, // Inicialmente la misma que createdAt
+      updatedAt: now,
       shift: getCurrentShift(),
       targetClosureDate: targetDate,
       status: 'Open',
@@ -87,9 +92,19 @@ export default function NewPuntoPage() {
       responsable
     };
 
-    addPunto(newPunto);
-    router.push('/puntos');
+    try {
+      addPunto(newPunto);
+      // Pequeña pausa para asegurar que la acción no bloqueante se inicie
+      setTimeout(() => {
+        router.push('/puntos');
+      }, 500);
+    } catch (error) {
+      console.error("Error al guardar:", error);
+      setIsSubmitting(false);
+    }
   };
+
+  const isFormReady = user && !isUserLoading;
 
   return (
     <div className="p-4 pb-24 space-y-4 md:max-w-md md:mx-auto">
@@ -184,9 +199,26 @@ export default function NewPuntoPage() {
               )}
             </div>
 
-            <Button type="submit" className="w-full h-12 text-lg shadow-lg font-bold">
-              Guardar Punto
+            <Button 
+              type="submit" 
+              className="w-full h-12 text-lg shadow-lg font-bold gap-2"
+              disabled={!isFormReady || isSubmitting}
+            >
+              {isSubmitting ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <>
+                  <Save className="h-5 w-5" />
+                  Guardar Punto
+                </>
+              )}
             </Button>
+            
+            {!isFormReady && (
+              <p className="text-[10px] text-center text-muted-foreground animate-pulse">
+                Conectando con la base de datos...
+              </p>
+            )}
           </form>
         </CardContent>
       </Card>

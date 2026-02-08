@@ -1,8 +1,10 @@
+
 import type {Metadata} from 'next';
 import './globals.css';
 import Navigation from '@/components/Navigation';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { AuthInitializer } from '@/components/AuthInitializer';
 
 export const metadata: Metadata = {
   title: 'PuntoFijo - Control de Minutas',
@@ -24,6 +26,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased selection:bg-primary/20 bg-background text-foreground">
         <FirebaseClientProvider>
+          <AuthInitializer />
           <main className="min-h-screen pb-20 overflow-x-hidden">
             {children}
           </main>
