@@ -15,34 +15,45 @@ export function usePuntosStore() {
     return collection(firestore, 'users', user.uid, 'puntos_seguimiento');
   }, [firestore, user]);
 
-  // Consulta ordenada para visualización consistente
+  // Consulta ordenada por fecha de última modificación para ver lo más reciente primero
   const puntosQuery = useMemoFirebase(() => {
     if (!puntosRef) return null;
-    return query(puntosRef, orderBy('createdAt', 'desc'));
+    return query(puntosRef, orderBy('updatedAt', 'desc'));
   }, [puntosRef]);
 
   const { data: puntos, isLoading } = useCollection<Punto>(puntosQuery);
 
   /**
    * Agrega un nuevo punto de seguimiento.
-   * Utiliza setDocumentNonBlocking para asegurar que el ID local coincida con el de Firestore.
+   * Asegura que el ID local coincida con el de Firestore y establece fechas iniciales.
    */
   const addPunto = (punto: Punto) => {
     if (!puntosRef || !firestore) return;
     const docRef = doc(puntosRef, punto.id);
-    setDocumentNonBlocking(docRef, punto, { merge: true });
+    const now = new Date().toISOString();
+    
+    const puntoFinal: Punto = {
+      ...punto,
+      createdAt: punto.createdAt || now,
+      updatedAt: now // Siempre establecemos updatedAt al crear
+    };
+    
+    setDocumentNonBlocking(docRef, puntoFinal, { merge: true });
   };
 
   /**
    * Actualiza el estado de un punto existente.
+   * Actualiza automáticamente la fecha de últimos cambios sin tocar la de creación.
    */
   const updatePuntoStatus = (id: string, status: PuntoStatus) => {
     if (!puntosRef) return;
     const docRef = doc(puntosRef, id);
+    const now = new Date().toISOString();
+    
     updateDocumentNonBlocking(docRef, { 
       status, 
-      updatedAt: new Date().toISOString(),
-      closedAt: status === 'Closed' ? new Date().toISOString() : null
+      updatedAt: now,
+      closedAt: status === 'Closed' ? now : null
     });
   };
 

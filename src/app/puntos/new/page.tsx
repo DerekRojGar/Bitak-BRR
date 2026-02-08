@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Loader2, ArrowLeft, Save } from 'lucide-react';
+import { Sparkles, Loader2, ArrowLeft, Save, AlertCircle } from 'lucide-react';
 import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
 import Link from 'next/link';
 import { useUser } from '@/firebase';
@@ -81,7 +81,6 @@ export default function NewPuntoPage() {
     setIsSubmitting(true);
     const now = new Date().toISOString();
     
-    // Generamos el punto con un ID único
     const newPunto: Punto = {
       id: crypto.randomUUID(),
       description,
@@ -95,14 +94,15 @@ export default function NewPuntoPage() {
     };
 
     try {
-      // addPunto es no-bloqueante, pero el cambio se reflejará instantáneamente
-      // en el cache local de Firestore
+      // addPunto se encarga de la comunicación con la base de datos automáticamente
       addPunto(newPunto);
       
-      // Redirigimos inmediatamente; el dashboard mostrará el cambio gracias al listener de tiempo real
-      router.push('/');
+      // Pequeño retraso visual para confirmar la acción
+      setTimeout(() => {
+        router.push('/');
+      }, 500);
     } catch (error) {
-      console.error("Error al guardar localmente:", error);
+      console.error("Error al guardar:", error);
       setIsSubmitting(false);
     }
   };
@@ -119,6 +119,13 @@ export default function NewPuntoPage() {
         </Link>
         <h1 className="text-2xl font-bold font-headline text-primary">Nuevo Punto</h1>
       </div>
+
+      {!isFormReady && (
+        <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg flex items-center gap-3 text-amber-800 text-xs animate-pulse">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          Conectando con la base de datos...
+        </div>
+      )}
 
       <Card className="shadow-md">
         <CardHeader>
@@ -216,12 +223,6 @@ export default function NewPuntoPage() {
                 </>
               )}
             </Button>
-            
-            {!isFormReady && (
-              <p className="text-[10px] text-center text-muted-foreground animate-pulse">
-                Conectando...
-              </p>
-            )}
           </form>
         </CardContent>
       </Card>
