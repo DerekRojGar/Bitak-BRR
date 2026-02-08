@@ -5,20 +5,20 @@ export type Shift = 1 | 2 | 3;
 export type Nave = 'Nave 04' | 'Nave 84' | 'Nave 81' | 'Nave 102' | 'Todos';
 
 export type Responsable = 
-  | 'Renato Casco' 
-  | 'Arturo Sánchez' 
-  | 'Juan Rosas' 
-  | 'Marco Bueno' 
-  | 'Obed Gutiérrez' 
-  | 'Paul Ahuatzi' 
-  | 'Gabino Baez' 
-  | 'Miguel Cuevas' 
-  | 'Andrea Flores' 
-  | 'Francisco Sánchez' 
-  | 'Guadalupe Zuñiga' 
-  | 'Keivin Rojas' 
-  | 'Guillermo Reyes' 
+  | 'Andrea Flores'
+  | 'Arturo Sánchez'
   | 'Benigno Rojas'
+  | 'Francisco Sánchez'
+  | 'Gabino Baez'
+  | 'Guadalupe Zuñiga'
+  | 'Guillermo Reyes'
+  | 'Juan Rosas'
+  | 'Keivin Rojas'
+  | 'Marco Bueno'
+  | 'Miguel Cuevas'
+  | 'Obed Gutiérrez'
+  | 'Paul Ahuatzi'
+  | 'Renato Casco'
   | 'Todos';
 
 export interface Punto {

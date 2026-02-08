@@ -16,11 +16,24 @@ import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
 import Link from 'next/link';
 
 const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
+
+// Lista de responsables ordenada alfabéticamente para facilitar la localización
 const RESPONSABLES: Responsable[] = [
-  'Renato Casco', 'Arturo Sánchez', 'Juan Rosas', 'Marco Bueno', 
-  'Obed Gutiérrez', 'Paul Ahuatzi', 'Gabino Baez', 'Miguel Cuevas', 
-  'Andrea Flores', 'Francisco Sánchez', 'Guadalupe Zuñiga', 
-  'Keivin Rojas', 'Guillermo Reyes', 'Benigno Rojas', 'Todos'
+  'Andrea Flores',
+  'Arturo Sánchez',
+  'Benigno Rojas',
+  'Francisco Sánchez',
+  'Gabino Baez',
+  'Guadalupe Zuñiga',
+  'Guillermo Reyes',
+  'Juan Rosas',
+  'Keivin Rojas',
+  'Marco Bueno',
+  'Miguel Cuevas',
+  'Obed Gutiérrez',
+  'Paul Ahuatzi',
+  'Renato Casco',
+  'Todos'
 ];
 
 export default function NewPuntoPage() {
@@ -66,7 +79,7 @@ export default function NewPuntoPage() {
       id: crypto.randomUUID(),
       description,
       createdAt: now,
-      updatedAt: now,
+      updatedAt: now, // Inicialmente la misma que createdAt
       shift: getCurrentShift(),
       targetClosureDate: targetDate,
       status: 'Open',

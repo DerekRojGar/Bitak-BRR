@@ -17,8 +17,6 @@ interface PuntoCardProps {
 }
 
 export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCardProps) {
-  const daysElapsed = calculateDaysElapsed(punto.createdAt);
-  
   const statusColors = {
     'Open': 'bg-blue-100 text-blue-700 border-blue-200',
     'In Progress': 'bg-orange-100 text-orange-700 border-orange-200',
@@ -56,9 +54,9 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
             <MapPin className="w-3.5 h-3.5 text-primary" />
             <span>{punto.nave}</span>
           </div>
-          <div className="flex items-center gap-2 text-xs font-medium bg-muted/50 p-2 rounded-lg overflow-hidden">
+          <div className="flex items-center gap-2 text-xs font-medium bg-muted/50 p-2 rounded-lg">
             <User className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span className="truncate">{punto.responsable}</span>
+            <span className="break-words">{punto.responsable}</span>
           </div>
         </div>
 
