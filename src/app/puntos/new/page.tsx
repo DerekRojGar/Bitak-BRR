@@ -4,22 +4,32 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePuntosStore } from '@/lib/puntos-store';
 import { getCurrentShift } from '@/lib/shift-utils';
-import { Punto, Shift } from '@/lib/types';
+import { Punto, Nave, Responsable } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Sparkles, Loader2, CalendarIcon, ArrowLeft } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sparkles, Loader2, ArrowLeft } from 'lucide-react';
 import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
-import { format } from 'date-fns';
 import Link from 'next/link';
+
+const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
+const RESPONSABLES: Responsable[] = [
+  'Renato Casco', 'Arturo Sánchez', 'Juan Rosas', 'Marco Bueno', 
+  'Obed Gutiérrez', 'Paul Ahuatzi', 'Gabino Baez', 'Miguel Cuevas', 
+  'Andrea Flores', 'Francisco Sánchez', 'Guadalupe Zuñiga', 
+  'Keivin Rojas', 'Guillermo Reyes', 'Benigno Rojas', 'Todos'
+];
 
 export default function NewPuntoPage() {
   const router = useRouter();
   const { addPunto, puntos } = usePuntosStore();
   const [description, setDescription] = useState('');
   const [targetDate, setTargetDate] = useState('');
+  const [nave, setNave] = useState<Nave>('Nave 04');
+  const [responsable, setResponsable] = useState<Responsable>('Todos');
   const [isSuggesting, setIsSuggesting] = useState(false);
   const [suggestionReason, setSuggestionReason] = useState('');
 
@@ -27,7 +37,6 @@ export default function NewPuntoPage() {
     if (!description) return;
     setIsSuggesting(true);
     try {
-      // Provide some context to the AI based on existing puntos if possible
       const historicalData = puntos.length > 0 
         ? JSON.stringify(puntos.slice(0, 5).map(p => ({ d: p.description, c: p.createdAt, t: p.targetClosureDate })))
         : "No previous points recorded.";
@@ -52,13 +61,17 @@ export default function NewPuntoPage() {
     e.preventDefault();
     if (!description || !targetDate) return;
 
+    const now = new Date().toISOString();
     const newPunto: Punto = {
       id: crypto.randomUUID(),
       description,
-      createdAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
       shift: getCurrentShift(),
       targetClosureDate: targetDate,
-      status: 'Open'
+      status: 'Open',
+      nave,
+      responsable
     };
 
     addPunto(newPunto);
@@ -86,30 +99,59 @@ export default function NewPuntoPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="description">Descripción del Punto de Seguimiento</Label>
+              <Label htmlFor="description">Descripción</Label>
               <Textarea
                 id="description"
-                placeholder="Ej. Revisión de válvulas de presión en zona A..."
+                placeholder="Ej. Revisión de válvulas..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="min-h-[120px]"
+                className="min-h-[100px]"
                 required
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Nave</Label>
+                <Select value={nave} onValueChange={(v) => setNave(v as Nave)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Seleccionar Nave" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {NAVES.map(n => (
+                      <SelectItem key={n} value={n}>{n}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Responsable</Label>
+                <Select value={responsable} onValueChange={(v) => setResponsable(v as Responsable)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Responsable" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {RESPONSABLES.map(r => (
+                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
             <div className="space-y-4 p-4 bg-blue-50/50 rounded-lg border border-blue-100">
               <div className="flex justify-between items-center">
-                <Label htmlFor="targetDate" className="text-blue-900 font-semibold">Fecha de Cierre Objetivo</Label>
+                <Label htmlFor="targetDate" className="text-blue-900 font-semibold">Cierre Objetivo</Label>
                 <Button 
                   type="button" 
                   variant="outline" 
                   size="sm" 
-                  className="h-8 gap-2 bg-white text-primary border-primary/20 hover:bg-primary/5"
+                  className="h-8 gap-2 bg-white text-primary border-primary/20"
                   onClick={handleSuggestDate}
                   disabled={!description || isSuggesting}
                 >
                   {isSuggesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
-                  Sugerir con AI
+                  Sugerir
                 </Button>
               </div>
               
@@ -123,13 +165,13 @@ export default function NewPuntoPage() {
               />
 
               {suggestionReason && (
-                <div className="text-[11px] text-blue-700 italic bg-blue-100/50 p-2 rounded animate-in fade-in slide-in-from-top-1">
+                <div className="text-[11px] text-blue-700 italic bg-blue-100/50 p-2 rounded">
                   <strong>AI:</strong> {suggestionReason}
                 </div>
               )}
             </div>
 
-            <Button type="submit" className="w-full h-12 text-lg shadow-lg font-bold" disabled={!description || !targetDate}>
+            <Button type="submit" className="w-full h-12 text-lg shadow-lg font-bold">
               Guardar Punto
             </Button>
           </form>

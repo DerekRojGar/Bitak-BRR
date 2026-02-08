@@ -1,94 +1,30 @@
 {
   "entities": {
     "PuntoSeguimiento": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "PuntoSeguimiento",
       "type": "object",
-      "description": "Represents a tracking point with its associated details.",
+      "description": "Represents a tracking point with its associated details, including location and responsibility.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the PuntoSeguimiento entity."
-        },
-        "fechaPunto": {
-          "type": "string",
-          "description": "The date the tracking point was created.",
-          "format": "date-time"
-        },
-        "diasTranscurridos": {
-          "type": "number",
-          "description": "The number of days elapsed since the tracking point's creation."
-        },
-        "fechaCierre": {
-          "type": "string",
-          "description": "The target or actual closure date for the tracking point.",
-          "format": "date-time"
-        },
-        "status": {
-          "type": "string",
-          "description": "The current status of the tracking point (e.g., Open, In Progress, Closed)."
-        },
-        "descripcion": {
-          "type": "string",
-          "description": "A detailed description of the tracking point."
-        },
-        "fechaCreacion": {
-          "type": "string",
-          "description": "The date and time when the tracking point was initially created.",
-          "format": "date-time"
-        },
-        "fechaUltimaModificacion": {
-          "type": "string",
-          "description": "The date and time of the last modification to the tracking point, automatically updated.",
-          "format": "date-time"
-        },
-        "turno": {
-          "type": "number",
-          "description": "The shift during which the tracking point was created (1, 2, or 3)."
-        }
+        "id": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "shift": { "type": "number" },
+        "targetClosureDate": { "type": "string", "format": "date" },
+        "status": { "type": "string", "enum": ["Open", "In Progress", "Closed"] },
+        "nave": { "type": "string", "enum": ["Nave 04", "Nave 84", "Nave 81", "Nave 102", "Todos"] },
+        "responsable": { "type": "string" }
       },
-      "required": [
-        "id",
-        "fechaPunto",
-        "diasTranscurridos",
-        "fechaCierre",
-        "status",
-        "descripcion",
-        "fechaCreacion",
-        "fechaUltimaModificacion",
-        "turno"
-      ]
+      "required": ["id", "description", "createdAt", "updatedAt", "shift", "targetClosureDate", "status", "nave", "responsable"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}/puntos_seguimiento/{puntoSeguimientoId}",
-        "definition": {
-          "entityName": "PuntoSeguimiento",
-          "schema": {
-            "$ref": "#/backend/entities/PuntoSeguimiento"
-          },
-          "description": "Stores tracking points specific to each user. The 'fechaUltimaModificacion' field is automatically updated to reflect the last modification time. Access is restricted to the owning user based on the 'userId' path parameter.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user who owns the tracking points."
-            },
-            {
-              "name": "puntoSeguimientoId",
-              "description": "The unique identifier for the tracking point document."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore data structure is designed to manage tracking points efficiently within the PuntoFijo application. Given the requirements for user-specific tracking points with automated time tracking, status updates, shift logging, and daily reporting, the structure prioritizes path-based ownership and authorization independence.  Each user has their own collection of `PuntoSeguimiento` documents, enabling straightforward ownership-based security rules. The `fechaUltimaModificacion` field will automatically update with each document modification, providing a record of the last change. This design also facilitates QAPs, since listing operations are scoped to the user's collection, ensuring that users can only access their own tracking points. The use of path-based ownership eliminates the need for complex `get()` calls in security rules, contributing to authorization independence and atomic operations. Since there are no collaborative features, membership maps are not used.  The structure also accounts for automatic update of `fechaUltimaModificacion` field to track the last modified timestamp for each `PuntoSeguimiento` document."
+    "/users/{userId}/puntos_seguimiento/{puntoSeguimientoId}": {
+      "schema": { "$ref": "#/backend/entities/PuntoSeguimiento" },
+      "description": "Stores tracking points for each user."
+    }
   }
 }

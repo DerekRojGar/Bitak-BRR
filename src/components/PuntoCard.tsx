@@ -3,7 +3,7 @@
 import { Punto, PuntoStatus } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2 } from 'lucide-react';
+import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User } from 'lucide-react';
 import { calculateDaysElapsed } from '@/lib/shift-utils';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -51,30 +51,41 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4 text-xs">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex items-center gap-2 text-xs font-medium bg-muted/50 p-2 rounded-lg">
+            <MapPin className="w-3.5 h-3.5 text-primary" />
+            <span>{punto.nave}</span>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-medium bg-muted/50 p-2 rounded-lg overflow-hidden">
+            <User className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span className="truncate">{punto.responsable}</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 text-[10px] uppercase tracking-wider font-bold">
           <div className="flex flex-col gap-1">
             <div className="flex items-center text-muted-foreground">
               <Calendar className="w-3 h-3 mr-1" />
               Creado
             </div>
-            <p className="font-medium">
-              {format(parseISO(punto.createdAt), 'dd MMM yyyy', { locale: es })}
+            <p className="text-foreground">
+              {format(parseISO(punto.createdAt), 'dd/MM/yy HH:mm', { locale: es })}
             </p>
           </div>
           <div className="flex flex-col gap-1">
             <div className="flex items-center text-muted-foreground">
               <Clock className="w-3 h-3 mr-1" />
-              Días Transc.
+              Último Cambio
             </div>
-            <p className={cn("font-medium", daysElapsed > 7 ? "text-destructive" : "text-foreground")}>
-              {daysElapsed} {daysElapsed === 1 ? 'día' : 'días'}
+            <p className="text-foreground">
+              {format(parseISO(punto.updatedAt), 'dd/MM/yy HH:mm', { locale: es })}
             </p>
           </div>
         </div>
 
         <div className="pt-2 border-t text-xs">
           <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">Fecha Cierre Objetivo:</span>
+            <span className="text-muted-foreground">Meta de Cierre:</span>
             <span className="font-semibold">{format(parseISO(punto.targetClosureDate), 'dd MMM yyyy', { locale: es })}</span>
           </div>
         </div>
@@ -82,32 +93,17 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
         {onStatusChange && (
           <div className="flex gap-2 mt-2">
             {punto.status !== 'Open' && (
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="flex-1 text-[10px] h-8"
-                onClick={() => onStatusChange(punto.id, 'Open')}
-              >
+              <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8" onClick={() => onStatusChange(punto.id, 'Open')}>
                 Abrir
               </Button>
             )}
             {punto.status !== 'In Progress' && (
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="flex-1 text-[10px] h-8 border-accent text-accent hover:bg-accent/10"
-                onClick={() => onStatusChange(punto.id, 'In Progress')}
-              >
+              <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8 border-accent text-accent hover:bg-accent/10" onClick={() => onStatusChange(punto.id, 'In Progress')}>
                 En Progreso
               </Button>
             )}
             {punto.status !== 'Closed' && (
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="flex-1 text-[10px] h-8 border-green-600 text-green-600 hover:bg-green-50"
-                onClick={() => onStatusChange(punto.id, 'Closed')}
-              >
+              <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8 border-green-600 text-green-600 hover:bg-green-50" onClick={() => onStatusChange(punto.id, 'Closed')}>
                 Cerrar
               </Button>
             )}

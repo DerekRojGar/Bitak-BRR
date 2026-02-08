@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import Navigation from '@/components/Navigation';
 import { Toaster } from '@/components/ui/toaster';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
   title: 'PuntoFijo - Control de Minutas',
@@ -22,11 +23,13 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
       </head>
       <body className="font-body antialiased selection:bg-primary/20 bg-background text-foreground">
-        <main className="min-h-screen pb-20 overflow-x-hidden">
-          {children}
-        </main>
-        <Navigation />
-        <Toaster />
+        <FirebaseClientProvider>
+          <main className="min-h-screen pb-20 overflow-x-hidden">
+            {children}
+          </main>
+          <Navigation />
+          <Toaster />
+        </FirebaseClientProvider>
       </body>
     </html>
   );
