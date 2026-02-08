@@ -9,11 +9,13 @@ export function usePuntosStore() {
   const { firestore } = useFirestore();
   const { user } = useUser();
 
+  // Referencia a la colección específica del usuario
   const puntosRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return collection(firestore, 'users', user.uid, 'puntos_seguimiento');
   }, [firestore, user]);
 
+  // Consulta ordenada para visualización consistente
   const puntosQuery = useMemoFirebase(() => {
     if (!puntosRef) return null;
     return query(puntosRef, orderBy('createdAt', 'desc'));
@@ -21,14 +23,19 @@ export function usePuntosStore() {
 
   const { data: puntos, isLoading } = useCollection<Punto>(puntosQuery);
 
+  /**
+   * Agrega un nuevo punto de seguimiento.
+   * Utiliza setDocumentNonBlocking para asegurar que el ID local coincida con el de Firestore.
+   */
   const addPunto = (punto: Punto) => {
-    if (!puntosRef) return;
+    if (!puntosRef || !firestore) return;
     const docRef = doc(puntosRef, punto.id);
-    // Usamos setDocumentNonBlocking para que el ID del documento en Firestore
-    // coincida exactamente con el id del objeto punto, cumpliendo las reglas de seguridad.
     setDocumentNonBlocking(docRef, punto, { merge: true });
   };
 
+  /**
+   * Actualiza el estado de un punto existente.
+   */
   const updatePuntoStatus = (id: string, status: PuntoStatus) => {
     if (!puntosRef) return;
     const docRef = doc(puntosRef, id);
@@ -39,6 +46,9 @@ export function usePuntosStore() {
     });
   };
 
+  /**
+   * Elimina un punto de seguimiento.
+   */
   const deletePunto = (id: string) => {
     if (!puntosRef) return;
     const docRef = doc(puntosRef, id);

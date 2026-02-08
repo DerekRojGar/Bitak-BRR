@@ -35,7 +35,7 @@ const RESPONSABLES: Responsable[] = [
   'Paul Ahuatzi',
   'Renato Casco',
   'Todos'
-];
+].sort() as Responsable[];
 
 export default function NewPuntoPage() {
   const router = useRouter();
@@ -80,6 +80,8 @@ export default function NewPuntoPage() {
 
     setIsSubmitting(true);
     const now = new Date().toISOString();
+    
+    // Generamos el punto con un ID único
     const newPunto: Punto = {
       id: crypto.randomUUID(),
       description,
@@ -93,18 +95,19 @@ export default function NewPuntoPage() {
     };
 
     try {
+      // addPunto es no-bloqueante, pero el cambio se reflejará instantáneamente
+      // en el cache local de Firestore
       addPunto(newPunto);
-      // Pequeña pausa para asegurar que la acción no bloqueante se inicie
-      setTimeout(() => {
-        router.push('/puntos');
-      }, 500);
+      
+      // Redirigimos inmediatamente; el dashboard mostrará el cambio gracias al listener de tiempo real
+      router.push('/');
     } catch (error) {
-      console.error("Error al guardar:", error);
+      console.error("Error al guardar localmente:", error);
       setIsSubmitting(false);
     }
   };
 
-  const isFormReady = user && !isUserLoading;
+  const isFormReady = !!user && !isUserLoading;
 
   return (
     <div className="p-4 pb-24 space-y-4 md:max-w-md md:mx-auto">
@@ -121,7 +124,7 @@ export default function NewPuntoPage() {
         <CardHeader>
           <CardTitle className="text-lg">Detalles del Punto</CardTitle>
           <CardDescription>
-            Turno actual detectado: {getCurrentShift()}
+            Turno actual: {getCurrentShift()}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -143,7 +146,7 @@ export default function NewPuntoPage() {
                 <Label>Nave</Label>
                 <Select value={nave} onValueChange={(v) => setNave(v as Nave)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Seleccionar Nave" />
+                    <SelectValue placeholder="Nave" />
                   </SelectTrigger>
                   <SelectContent>
                     {NAVES.map(n => (
@@ -216,7 +219,7 @@ export default function NewPuntoPage() {
             
             {!isFormReady && (
               <p className="text-[10px] text-center text-muted-foreground animate-pulse">
-                Conectando con la base de datos...
+                Conectando...
               </p>
             )}
           </form>
