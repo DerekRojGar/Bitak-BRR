@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Loader2, ArrowLeft, Save, AlertCircle } from 'lucide-react';
+import { Sparkles, Loader2, ArrowLeft, Save, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
 import Link from 'next/link';
 import { useUser, useFirestore } from '@/firebase';
@@ -87,7 +87,7 @@ export default function NewPuntoPage() {
 
     setIsSubmitting(true);
     
-    // Generamos un ID de Firestore válido
+    // Generar un ID localmente para asegurar consistencia
     const userPuntosRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
     const newDocRef = doc(userPuntosRef);
     const puntoId = newDocRef.id;
@@ -107,9 +107,13 @@ export default function NewPuntoPage() {
     };
 
     try {
+      // addPunto es no-bloqueante pero inicia la escritura optimista
       addPunto(newPunto);
-      // Redirección inmediata para experiencia fluida
-      router.push('/');
+      
+      // Esperar un breve momento para que el motor optimista de Firestore capture el cambio
+      setTimeout(() => {
+        router.push('/puntos');
+      }, 300);
     } catch (error) {
       console.error("Error al guardar:", error);
       setIsSubmitting(false);
@@ -129,30 +133,35 @@ export default function NewPuntoPage() {
         <h1 className="text-2xl font-bold font-headline text-primary">Nuevo Punto</h1>
       </div>
 
-      {!isFormReady && (
-        <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg flex items-center gap-3 text-amber-800 text-xs animate-pulse">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          Conectando con la base de datos...
+      {!isFormReady ? (
+        <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-center gap-3 text-amber-800 text-xs animate-pulse">
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+          Estableciendo conexión segura...
+        </div>
+      ) : (
+        <div className="bg-green-50 border border-green-200 p-3 rounded-xl flex items-center gap-3 text-green-800 text-xs">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          Conexión activa. Listo para registrar.
         </div>
       )}
 
-      <Card className="shadow-md">
+      <Card className="shadow-md border-none ring-1 ring-border">
         <CardHeader>
-          <CardTitle className="text-lg">Detalles del Punto</CardTitle>
+          <CardTitle className="text-lg">Detalles Operativos</CardTitle>
           <CardDescription>
-            Turno actual: {currentShift || '...'}
+            Turno detectado: {currentShift || 'Calculando...'}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="description">Descripción</Label>
+              <Label htmlFor="description">Descripción del Punto</Label>
               <Textarea
                 id="description"
-                placeholder="Ej. Revisión de válvulas..."
+                placeholder="Describe la incidencia o tarea..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="min-h-[100px]"
+                className="min-h-[100px] bg-muted/30 focus:bg-background transition-colors"
                 required
               />
             </div>
@@ -161,7 +170,7 @@ export default function NewPuntoPage() {
               <div className="space-y-2">
                 <Label>Nave</Label>
                 <Select value={nave} onValueChange={(v) => setNave(v as Nave)}>
-                  <SelectTrigger>
+                  <SelectTrigger className="bg-muted/30">
                     <SelectValue placeholder="Nave" />
                   </SelectTrigger>
                   <SelectContent>
@@ -174,8 +183,8 @@ export default function NewPuntoPage() {
               <div className="space-y-2">
                 <Label>Responsable</Label>
                 <Select value={responsable} onValueChange={(v) => setResponsable(v as Responsable)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Responsable" />
+                  <SelectTrigger className="bg-muted/30">
+                    <SelectValue placeholder="Elegir..." />
                   </SelectTrigger>
                   <SelectContent>
                     {RESPONSABLES.map(r => (
@@ -186,19 +195,19 @@ export default function NewPuntoPage() {
               </div>
             </div>
 
-            <div className="space-y-4 p-4 bg-blue-50/50 rounded-lg border border-blue-100">
+            <div className="space-y-4 p-4 bg-primary/5 rounded-2xl border border-primary/10">
               <div className="flex justify-between items-center">
-                <Label htmlFor="targetDate" className="text-blue-900 font-semibold">Cierre Objetivo</Label>
+                <Label htmlFor="targetDate" className="text-primary font-bold">Cierre Objetivo</Label>
                 <Button 
                   type="button" 
-                  variant="outline" 
+                  variant="ghost" 
                   size="sm" 
-                  className="h-8 gap-2 bg-white text-primary border-primary/20"
+                  className="h-8 gap-2 text-primary hover:bg-primary/10"
                   onClick={handleSuggestDate}
                   disabled={!description || isSuggesting}
                 >
                   {isSuggesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
-                  Sugerir
+                  AI Sugerir
                 </Button>
               </div>
               
@@ -207,28 +216,31 @@ export default function NewPuntoPage() {
                 type="date"
                 value={targetDate}
                 onChange={(e) => setTargetDate(e.target.value)}
-                className="bg-white"
+                className="bg-background border-primary/20"
                 required
               />
 
               {suggestionReason && (
-                <div className="text-[11px] text-blue-700 italic bg-blue-100/50 p-2 rounded">
-                  <strong>AI:</strong> {suggestionReason}
+                <div className="text-[11px] text-primary/80 italic bg-white p-3 rounded-lg border border-primary/10 shadow-sm animate-in fade-in slide-in-from-top-1">
+                  <strong>Recomendación AI:</strong> {suggestionReason}
                 </div>
               )}
             </div>
 
             <Button 
               type="submit" 
-              className="w-full h-12 text-lg shadow-lg font-bold gap-2"
-              disabled={!isFormReady || isSubmitting}
+              className="w-full h-14 text-lg shadow-xl font-bold gap-3 rounded-2xl"
+              disabled={!isFormReady || isSubmitting || !description || !targetDate}
             >
               {isSubmitting ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Guardando...
+                </>
               ) : (
                 <>
                   <Save className="h-5 w-5" />
-                  Guardar Punto
+                  Registrar Punto
                 </>
               )}
             </Button>
