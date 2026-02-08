@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePuntosStore } from '@/lib/puntos-store';
 import { getCurrentShift } from '@/lib/shift-utils';
@@ -49,6 +49,11 @@ export default function NewPuntoPage() {
   const [isSuggesting, setIsSuggesting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [suggestionReason, setSuggestionReason] = useState('');
+  const [currentShift, setCurrentShift] = useState<number | null>(null);
+
+  useEffect(() => {
+    setCurrentShift(getCurrentShift());
+  }, []);
 
   const handleSuggestDate = async () => {
     if (!description) return;
@@ -76,7 +81,7 @@ export default function NewPuntoPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description || !targetDate || !user) return;
+    if (!description || !targetDate || !user || !currentShift) return;
 
     setIsSubmitting(true);
     const now = new Date().toISOString();
@@ -86,7 +91,7 @@ export default function NewPuntoPage() {
       description,
       createdAt: now,
       updatedAt: now,
-      shift: getCurrentShift(),
+      shift: currentShift as any,
       targetClosureDate: targetDate,
       status: 'Open',
       nave,
@@ -94,10 +99,8 @@ export default function NewPuntoPage() {
     };
 
     try {
-      // addPunto se encarga de la comunicación con la base de datos automáticamente
       addPunto(newPunto);
       
-      // Pequeño retraso visual para confirmar la acción
       setTimeout(() => {
         router.push('/');
       }, 500);
@@ -107,7 +110,7 @@ export default function NewPuntoPage() {
     }
   };
 
-  const isFormReady = !!user && !isUserLoading;
+  const isFormReady = !!user && !isUserLoading && currentShift !== null;
 
   return (
     <div className="p-4 pb-24 space-y-4 md:max-w-md md:mx-auto">
@@ -131,7 +134,7 @@ export default function NewPuntoPage() {
         <CardHeader>
           <CardTitle className="text-lg">Detalles del Punto</CardTitle>
           <CardDescription>
-            Turno actual: {getCurrentShift()}
+            Turno actual: {currentShift || '...'}
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -1,6 +1,7 @@
 
 "use client"
 
+import { useState, useEffect } from 'react';
 import { usePuntosStore } from '@/lib/puntos-store';
 import { getCurrentShift, formatShiftLabel } from '@/lib/shift-utils';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,11 @@ import PuntoCard from '@/components/PuntoCard';
 
 export default function HomePage() {
   const { puntos, updatePuntoStatus, isLoaded } = usePuntosStore();
-  const currentShift = getCurrentShift();
+  const [currentShift, setCurrentShift] = useState<number | null>(null);
+  
+  useEffect(() => {
+    setCurrentShift(getCurrentShift());
+  }, []);
   
   // Mostrar solo los primeros 3 puntos que no estén cerrados
   const openPuntos = puntos.filter(p => p.status !== 'Closed').slice(0, 3);
@@ -43,7 +48,9 @@ export default function HomePage() {
             <Clock className="w-8 h-8 opacity-80" />
             <div>
               <p className="text-xs opacity-80 uppercase font-bold tracking-widest">Turno Actual</p>
-              <p className="text-lg font-bold">{formatShiftLabel(currentShift)}</p>
+              <p className="text-lg font-bold">
+                {currentShift ? formatShiftLabel(currentShift as any) : "Calculando..."}
+              </p>
             </div>
           </CardContent>
         </Card>
