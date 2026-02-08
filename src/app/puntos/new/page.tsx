@@ -15,7 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sparkles, Loader2, ArrowLeft, Save, AlertCircle } from 'lucide-react';
 import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
 import Link from 'next/link';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 
 const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
 
@@ -40,6 +41,7 @@ const RESPONSABLES: Responsable[] = [
 export default function NewPuntoPage() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
+  const { firestore } = useFirestore();
   const { addPunto, puntos } = usePuntosStore();
   
   const [description, setDescription] = useState('');
@@ -81,14 +83,17 @@ export default function NewPuntoPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description || !targetDate || !user || currentShift === null) return;
+    if (!description || !targetDate || !user || !firestore || currentShift === null) return;
 
     setIsSubmitting(true);
+    
+    // Generamos un ID de Firestore válido
+    const userPuntosRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
+    const newDocRef = doc(userPuntosRef);
+    const puntoId = newDocRef.id;
+
     const now = new Date().toISOString();
     
-    // Generamos el ID aquí para asegurar que el objeto y la referencia coincidan
-    const puntoId = crypto.randomUUID();
-
     const newPunto: Punto = {
       id: puntoId,
       description,
@@ -102,20 +107,16 @@ export default function NewPuntoPage() {
     };
 
     try {
-      // Llamada no bloqueante al store
       addPunto(newPunto);
-      
-      // Pequeño retardo para asegurar la actualización optimista antes de navegar
-      setTimeout(() => {
-        router.push('/');
-      }, 600);
+      // Redirección inmediata para experiencia fluida
+      router.push('/');
     } catch (error) {
-      console.error("Error al procesar el guardado:", error);
+      console.error("Error al guardar:", error);
       setIsSubmitting(false);
     }
   };
 
-  const isFormReady = !!user && !isUserLoading && currentShift !== null;
+  const isFormReady = !!user && !!firestore && !isUserLoading && currentShift !== null;
 
   return (
     <div className="p-4 pb-24 space-y-4 md:max-w-md md:mx-auto">
