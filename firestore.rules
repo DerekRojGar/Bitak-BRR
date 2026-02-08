@@ -1,0 +1,108 @@
+rules_version = '2';
+
+/**
+ * Firestore Security Rules for PuntoFijo Application
+ *
+ * CORE PHILOSOPHY:
+ * This ruleset implements a strict Ownership model. Data is partitioned by User ID (UID)
+ * within the document path, ensuring that users can only access and modify their own 
+ * tracking information.
+ *
+ * DATA STRUCTURE:
+ * The primary data entity, 'PuntoSeguimiento', is stored in user-specific subcollections:
+ * /users/{userId}/puntos_seguimiento/{puntoSeguimientoId}
+ *
+ * KEY SECURITY DECISIONS:
+ * 1. Path-Based Authorization: By nesting tracking points under a specific {userId}, 
+ *    the rules leverage the path parameter for high-performance authorization without 
+ *    needing additional database lookups (get() calls).
+ * 2. Immutable Creation: Users are permitted to create their own root user document 
+ *    and their own tracking points.
+ * 3. Protected Updates: Updates and deletes are strictly guarded to ensure the 
+ *    document exists and belongs to the authenticated requester.
+ * 4. Prototyping Flexibility: Data types and general schemas are not enforced to 
+ *    allow for rapid front-end iteration, though relational integrity (ID consistency) 
+ *    is strictly maintained.
+ *
+ * DENORMALIZATION FOR AUTHORIZATION:
+ * The architecture uses structural segregation. Since tracking points are private 
+ * to the individual user, they are stored in a private subcollection rather than 
+ * a shared global collection, simplifying the security logic and improving query performance.
+ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helper Functions ---
+
+    /**
+     * @description Checks if the request is from an authenticated user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user's ID matches the provided userId.
+     * @param userId The UID to verify ownership against.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Ensures the document exists and the requester is the owner.
+     * Used for update and delete operations.
+     * @param userId The UID to verify ownership against.
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    // --- Rules ---
+
+    /**
+     * @description Rules for the User root document.
+     * @path /users/{userId}
+     * @allow Authenticated user (create) their own document.
+     * @deny Unauthenticated user (get) or user (update) another user's profile.
+     * @principle Self-Creation and Ownership.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // Users cannot be listed for privacy
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for tracking points (PuntoSeguimiento).
+       * @path /users/{userId}/puntos_seguimiento/{puntoSeguimientoId}
+       * @allow User (create) a tracking point where the data ID matches the path ID.
+       * @deny User (list) tracking points belonging to a different userId.
+       * @principle Path-based ownership and relational integrity.
+       */
+      match /puntos_seguimiento/{puntoSeguimientoId} {
+        
+        // Read Permissions: Scoped to the owner only.
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+
+        // Write Permissions: Ownership and Relational Integrity.
+        // We enforce that the 'id' field in the document matches the path ID to prevent orphaned data.
+        allow create: if isOwner(userId) && request.resource.data.id == puntoSeguimientoId;
+        
+        // Update Permissions: Enforce immutability of the 'id' and 'fechaCreacion' logic via app, 
+        // but rules enforce ownership and persistence of the record.
+        allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+        
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    // Default deny for any paths not explicitly matched.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
