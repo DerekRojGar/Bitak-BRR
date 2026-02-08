@@ -28,8 +28,11 @@ export function usePuntosStore() {
    * Asegura que el ID local coincida con el de Firestore y establece fechas iniciales.
    */
   const addPunto = (punto: Punto) => {
-    if (!puntosRef || !firestore) return;
-    const docRef = doc(puntosRef, punto.id);
+    if (!firestore || !user) return;
+    
+    // Obtenemos la referencia directamente para asegurar que tenemos el UID más reciente
+    const userPuntosRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
+    const docRef = doc(userPuntosRef, punto.id);
     const now = new Date().toISOString();
     
     const puntoFinal: Punto = {
@@ -46,8 +49,9 @@ export function usePuntosStore() {
    * Actualiza automáticamente la fecha de últimos cambios sin tocar la de creación.
    */
   const updatePuntoStatus = (id: string, status: PuntoStatus) => {
-    if (!puntosRef) return;
-    const docRef = doc(puntosRef, id);
+    if (!firestore || !user) return;
+    const userPuntosRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
+    const docRef = doc(userPuntosRef, id);
     const now = new Date().toISOString();
     
     updateDocumentNonBlocking(docRef, { 
@@ -61,8 +65,9 @@ export function usePuntosStore() {
    * Elimina un punto de seguimiento.
    */
   const deletePunto = (id: string) => {
-    if (!puntosRef) return;
-    const docRef = doc(puntosRef, id);
+    if (!firestore || !user) return;
+    const userPuntosRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
+    const docRef = doc(userPuntosRef, id);
     deleteDocumentNonBlocking(docRef);
   };
 

@@ -81,13 +81,16 @@ export default function NewPuntoPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description || !targetDate || !user || !currentShift) return;
+    if (!description || !targetDate || !user || currentShift === null) return;
 
     setIsSubmitting(true);
     const now = new Date().toISOString();
     
+    // Generamos el ID aquí para asegurar que el objeto y la referencia coincidan
+    const puntoId = crypto.randomUUID();
+
     const newPunto: Punto = {
-      id: crypto.randomUUID(),
+      id: puntoId,
       description,
       createdAt: now,
       updatedAt: now,
@@ -99,13 +102,15 @@ export default function NewPuntoPage() {
     };
 
     try {
+      // Llamada no bloqueante al store
       addPunto(newPunto);
       
+      // Pequeño retardo para asegurar la actualización optimista antes de navegar
       setTimeout(() => {
         router.push('/');
-      }, 500);
+      }, 600);
     } catch (error) {
-      console.error("Error al guardar:", error);
+      console.error("Error al procesar el guardado:", error);
       setIsSubmitting(false);
     }
   };
