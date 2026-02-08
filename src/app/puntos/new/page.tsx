@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Loader2, ArrowLeft, Save, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Sparkles, Loader2, ArrowLeft, Save, CheckCircle2 } from 'lucide-react';
 import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
 import Link from 'next/link';
 import { useUser, useFirestore } from '@/firebase';
@@ -81,13 +81,13 @@ export default function NewPuntoPage() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!description || !targetDate || !user || !firestore || currentShift === null) return;
 
     setIsSubmitting(true);
     
-    // Generar un ID localmente para asegurar consistencia
+    // Generar ID único usando Firestore SDK nativo
     const userPuntosRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
     const newDocRef = doc(userPuntosRef);
     const puntoId = newDocRef.id;
@@ -106,18 +106,10 @@ export default function NewPuntoPage() {
       responsable
     };
 
-    try {
-      // addPunto es no-bloqueante pero inicia la escritura optimista
-      addPunto(newPunto);
-      
-      // Esperar un breve momento para que el motor optimista de Firestore capture el cambio
-      setTimeout(() => {
-        router.push('/puntos');
-      }, 300);
-    } catch (error) {
-      console.error("Error al guardar:", error);
-      setIsSubmitting(false);
-    }
+    addPunto(newPunto);
+    
+    // Redirección inmediata (optimista)
+    router.push('/puntos');
   };
 
   const isFormReady = !!user && !!firestore && !isUserLoading && currentShift !== null;
@@ -136,12 +128,12 @@ export default function NewPuntoPage() {
       {!isFormReady ? (
         <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-center gap-3 text-amber-800 text-xs animate-pulse">
           <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-          Estableciendo conexión segura...
+          Conectando a base de datos...
         </div>
       ) : (
         <div className="bg-green-50 border border-green-200 p-3 rounded-xl flex items-center gap-3 text-green-800 text-xs">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
-          Conexión activa. Listo para registrar.
+          Base de datos lista.
         </div>
       )}
 

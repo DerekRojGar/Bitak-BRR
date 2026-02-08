@@ -2,21 +2,21 @@
 "use client"
 
 import { useFirestore, useUser, useCollection, useMemoFirebase, updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, doc, query, orderBy } from 'firebase/firestore';
+import { collection, doc, query, orderBy, CollectionReference, Query } from 'firebase/firestore';
 import { Punto, PuntoStatus } from './types';
+import { useMemo } from 'react';
 
 export function usePuntosStore() {
   const { firestore } = useFirestore();
   const { user } = useUser();
 
-  // Referencia a la colección específica del usuario
-  // Usamos useMemoFirebase para que la referencia sea estable y no cause bucles
+  // Referencia estable a la colección del usuario
   const puntosRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return collection(firestore, 'users', user.uid, 'puntos_seguimiento');
   }, [firestore, user?.uid]);
 
-  // Consulta ordenada por fecha de última modificación
+  // Consulta estable ordenada por actualización
   const puntosQuery = useMemoFirebase(() => {
     if (!puntosRef) return null;
     return query(puntosRef, orderBy('updatedAt', 'desc'));
@@ -26,16 +26,11 @@ export function usePuntosStore() {
 
   /**
    * Agrega un nuevo punto de seguimiento.
-   * Asegura que el ID local coincida con el de Firestore.
    */
   const addPunto = (punto: Punto) => {
-    if (!firestore || !user?.uid) {
-      console.warn("No se puede agregar el punto: Firestore o Usuario no disponibles");
-      return;
-    }
+    if (!firestore || !user?.uid) return;
     
-    const userPuntosRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
-    const docRef = doc(userPuntosRef, punto.id);
+    const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', punto.id);
     const now = new Date().toISOString();
     
     const puntoFinal: Punto = {
@@ -52,8 +47,7 @@ export function usePuntosStore() {
    */
   const updatePuntoStatus = (id: string, status: PuntoStatus) => {
     if (!firestore || !user?.uid) return;
-    const userPuntosRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
-    const docRef = doc(userPuntosRef, id);
+    const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', id);
     const now = new Date().toISOString();
     
     updateDocumentNonBlocking(docRef, { 
@@ -68,16 +62,16 @@ export function usePuntosStore() {
    */
   const deletePunto = (id: string) => {
     if (!firestore || !user?.uid) return;
-    const userPuntosRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
-    const docRef = doc(userPuntosRef, id);
+    const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', id);
     deleteDocumentNonBlocking(docRef);
   };
 
-  return { 
+  // Memorizar el objeto de retorno para evitar re-renders innecesarios en consumidores
+  return useMemo(() => ({ 
     puntos: puntos || [], 
     addPunto, 
     updatePuntoStatus, 
     deletePunto, 
     isLoaded: !isLoading && !!user 
-  };
+  }), [puntos, isLoading, user, firestore]);
 }
