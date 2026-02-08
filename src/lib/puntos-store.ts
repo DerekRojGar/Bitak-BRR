@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useFirestore, useUser, useCollection, useMemoFirebase, updateDocumentNonBlocking, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useUser, useCollection, useMemoFirebase, updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { collection, doc, query, orderBy } from 'firebase/firestore';
 import { Punto, PuntoStatus } from './types';
 
@@ -23,7 +24,9 @@ export function usePuntosStore() {
   const addPunto = (punto: Punto) => {
     if (!puntosRef) return;
     const docRef = doc(puntosRef, punto.id);
-    addDocumentNonBlocking(puntosRef, punto);
+    // Usamos setDocumentNonBlocking para que el ID del documento en Firestore
+    // coincida exactamente con el id del objeto punto, cumpliendo las reglas de seguridad.
+    setDocumentNonBlocking(docRef, punto, { merge: true });
   };
 
   const updatePuntoStatus = (id: string, status: PuntoStatus) => {

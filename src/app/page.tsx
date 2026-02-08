@@ -1,5 +1,7 @@
+
 "use client"
 
+import { useEffect } from 'react';
 import { usePuntosStore } from '@/lib/puntos-store';
 import { getCurrentShift, formatShiftLabel } from '@/lib/shift-utils';
 import { Button } from '@/components/ui/button';
@@ -7,11 +9,20 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Plus, ListTodo, ClipboardList, Clock, ArrowRight, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import PuntoCard from '@/components/PuntoCard';
+import { useFirebase, initiateAnonymousSignIn } from '@/firebase';
 
 export default function HomePage() {
+  const { auth, user } = useFirebase();
   const { puntos, updatePuntoStatus, isLoaded } = usePuntosStore();
   const currentShift = getCurrentShift();
   const openPuntos = puntos.filter(p => p.status !== 'Closed').slice(0, 3);
+
+  // Asegurar que el usuario esté autenticado para poder escribir en Firestore
+  useEffect(() => {
+    if (auth && !user) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [auth, user]);
 
   return (
     <div className="min-h-screen bg-background pb-24 md:max-w-md md:mx-auto">
