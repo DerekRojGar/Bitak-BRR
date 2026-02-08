@@ -1,0 +1,144 @@
+"use client"
+
+import { usePuntosStore } from '@/lib/puntos-store';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { format, isToday, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+import { ClipboardCheck, TrendingUp, AlertCircle, CheckCircle2 } from 'lucide-react';
+
+export default function ReportPage() {
+  const { puntos, isLoaded } = usePuntosStore();
+
+  const todayPuntos = puntos.filter(p => isToday(parseISO(p.createdAt)));
+  
+  const statusCounts = {
+    Open: puntos.filter(p => p.status === 'Open').length,
+    'In Progress': puntos.filter(p => p.status === 'In Progress').length,
+    Closed: puntos.filter(p => p.status === 'Closed').length,
+  };
+
+  const chartData = [
+    { name: 'Abiertos', value: statusCounts.Open, color: '#3F51B5' },
+    { name: 'En Progreso', value: statusCounts['In Progress'], color: '#FF9800' },
+    { name: 'Cerrados', value: statusCounts.Closed, color: '#4CAF50' },
+  ].filter(d => d.value > 0);
+
+  const completionRate = puntos.length > 0 
+    ? Math.round((statusCounts.Closed / puntos.length) * 100) 
+    : 0;
+
+  return (
+    <div className="p-4 pb-24 space-y-6 md:max-w-md md:mx-auto">
+      <header>
+        <h1 className="text-2xl font-bold text-primary font-headline">Reporte Diario</h1>
+        <p className="text-muted-foreground text-sm">
+          {format(new Date(), "EEEE, d 'de' MMMM", { locale: es })}
+        </p>
+      </header>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Card className="bg-primary text-primary-foreground shadow-md">
+          <CardContent className="pt-6">
+            <div className="flex flex-col items-center text-center space-y-1">
+              <span className="text-3xl font-bold">{todayPuntos.length}</span>
+              <span className="text-[10px] uppercase tracking-tighter opacity-80">Puntos Hoy</span>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-accent text-accent-foreground shadow-md">
+          <CardContent className="pt-6">
+            <div className="flex flex-col items-center text-center space-y-1">
+              <span className="text-3xl font-bold">{completionRate}%</span>
+              <span className="text-[10px] uppercase tracking-tighter opacity-80">Eficiencia</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="shadow-sm">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <TrendingUp className="h-5 w-5 text-primary" />
+            Estado General
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="h-[200px] w-full">
+            {puntos.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={chartData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {chartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend verticalAlign="bottom" height={36}/>
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-full text-muted-foreground text-sm italic">
+                Sin datos suficientes para graficar.
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="space-y-4">
+        <h2 className="text-lg font-bold font-headline">Resumen Operativo</h2>
+        <Card className="shadow-sm">
+          <CardContent className="pt-6 space-y-6">
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="flex items-center gap-2"><AlertCircle className="h-4 w-4 text-blue-600" /> Abiertos</span>
+                <span className="font-bold">{statusCounts.Open}</span>
+              </div>
+              <Progress value={(statusCounts.Open / puntos.length) * 100 || 0} className="h-2 bg-blue-100" />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="flex items-center gap-2"><TrendingUp className="h-4 w-4 text-accent" /> En Progreso</span>
+                <span className="font-bold">{statusCounts['In Progress']}</span>
+              </div>
+              <Progress value={(statusCounts['In Progress'] / puntos.length) * 100 || 0} className="h-2 bg-orange-100" />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-green-600" /> Cerrados</span>
+                <span className="font-bold">{statusCounts.Closed}</span>
+              </div>
+              <Progress value={(statusCounts.Closed / puntos.length) * 100 || 0} className="h-2 bg-green-100" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 flex gap-4 items-center">
+        <div className="h-10 w-10 bg-primary/10 text-primary rounded-full flex items-center justify-center shrink-0">
+          <ClipboardCheck className="h-6 w-6" />
+        </div>
+        <div className="space-y-1">
+          <p className="text-sm font-bold text-primary">Conclusión del Día</p>
+          <p className="text-xs text-muted-foreground">
+            {completionRate > 70 
+              ? "Excelente rendimiento. Los puntos se están cerrando eficientemente." 
+              : "Se recomienda priorizar los puntos en progreso para evitar cuellos de botella."}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
