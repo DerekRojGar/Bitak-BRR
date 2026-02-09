@@ -76,8 +76,8 @@ export default function NewPuntoPage() {
 
     setIsSubmitting(true);
     
-    // Generación de ID rápida
-    const puntoId = doc(collection(firestore, 'temp')).id;
+    // Generación de ID compatible con reglas de seguridad
+    const puntoId = doc(collection(firestore, 'users', user.uid, 'puntos_seguimiento')).id;
     const now = new Date().toISOString();
     
     const newPunto: Punto = {
@@ -92,7 +92,10 @@ export default function NewPuntoPage() {
       responsable
     };
 
+    // Guardado no bloqueante para mayor rapidez UI
     addPunto(newPunto);
+    
+    // Redirección inmediata
     router.push('/puntos');
   };
 

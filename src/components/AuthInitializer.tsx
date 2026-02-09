@@ -6,23 +6,23 @@ import { useFirebase, initiateAnonymousSignIn } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 
 /**
- * Gestiona el inicio de sesión y la preparación del perfil de usuario de forma eficiente.
+ * Inicializa la sesión de usuario de forma segura y prepara el entorno de Firestore.
  */
 export function AuthInitializer() {
   const { auth, user, firestore, isUserLoading } = useFirebase();
-  const initializedRef = useRef(false);
+  const initializationStarted = useRef(false);
 
-  // Inicio de sesión anónimo inmediato
+  // 1. Iniciar sesión anónima si no hay usuario
   useEffect(() => {
-    if (auth && !user && !isUserLoading) {
+    if (auth && !user && !isUserLoading && !initializationStarted.current) {
       initiateAnonymousSignIn(auth);
     }
   }, [auth, user, isUserLoading]);
 
-  // Preparación ligera del perfil para cumplir con reglas de seguridad
+  // 2. Crear/Actualizar documento de usuario para asegurar permisos de escritura
   useEffect(() => {
-    if (user && firestore && !initializedRef.current) {
-      initializedRef.current = true; // Marcar antes para evitar re-entradas
+    if (user && firestore && !initializationStarted.current) {
+      initializationStarted.current = true;
       
       const userRef = doc(firestore, 'users', user.uid);
       setDoc(userRef, { 
@@ -30,8 +30,8 @@ export function AuthInitializer() {
         uid: user.uid
       }, { merge: true })
       .catch((err) => {
-        console.warn("Auth initialization silent warning:", err);
-        initializedRef.current = false; // Reintentar si falla
+        console.warn("Error silencioso en inicialización de perfil:", err);
+        initializationStarted.current = false;
       });
     }
   }, [user, firestore]);

@@ -7,18 +7,18 @@ import { Punto, PuntoStatus } from './types';
 import { useMemo } from 'react';
 
 /**
- * Hook para gestionar los puntos de seguimiento con sincronización en tiempo real.
+ * Hook centralizado y estable para gestionar puntos de seguimiento en tiempo real.
  */
 export function usePuntosStore() {
   const { firestore, user } = useUser();
 
-  // Referencia estable a la colección del usuario
+  // Referencia a la colección del usuario - Solo cambia si el UID cambia
   const puntosRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return collection(firestore, 'users', user.uid, 'puntos_seguimiento');
   }, [firestore, user?.uid]);
 
-  // Consulta estable ordenada por fecha de actualización para reflejar cambios inmediatos
+  // Consulta estable ordenada por fecha de actualización
   const puntosQuery = useMemoFirebase(() => {
     if (!puntosRef) return null;
     return query(puntosRef, orderBy('updatedAt', 'desc'));
@@ -27,7 +27,8 @@ export function usePuntosStore() {
   const { data: puntos, isLoading } = useCollection<Punto>(puntosQuery);
 
   /**
-   * Agrega un nuevo punto de seguimiento de forma no bloqueante.
+   * Agrega un nuevo punto de seguimiento.
+   * Utiliza el ID proporcionado o genera uno nuevo si es necesario.
    */
   const addPunto = (punto: Punto) => {
     if (!firestore || !user?.uid) return;
@@ -45,7 +46,7 @@ export function usePuntosStore() {
   };
 
   /**
-   * Actualiza el estado de un punto existente.
+   * Actualiza el estado de un punto existente sin tocar la fecha de creación.
    */
   const updatePuntoStatus = (id: string, status: PuntoStatus) => {
     if (!firestore || !user?.uid) return;
@@ -60,7 +61,7 @@ export function usePuntosStore() {
   };
 
   /**
-   * Elimina un punto de seguimiento.
+   * Elimina un punto de seguimiento permanentemente.
    */
   const deletePunto = (id: string) => {
     if (!firestore || !user?.uid) return;
