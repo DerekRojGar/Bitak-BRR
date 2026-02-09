@@ -1,14 +1,16 @@
 
 "use client"
 
-import { useFirestore, useUser, useCollection, useMemoFirebase, updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, doc, query, orderBy, CollectionReference, Query } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase, setDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, doc, query, orderBy } from 'firebase/firestore';
 import { Punto, PuntoStatus } from './types';
 import { useMemo } from 'react';
 
+/**
+ * Hook para gestionar los puntos de seguimiento con sincronización en tiempo real.
+ */
 export function usePuntosStore() {
-  const { firestore } = useFirestore();
-  const { user } = useUser();
+  const { firestore, user } = useUser();
 
   // Referencia estable a la colección del usuario
   const puntosRef = useMemoFirebase(() => {
@@ -16,7 +18,7 @@ export function usePuntosStore() {
     return collection(firestore, 'users', user.uid, 'puntos_seguimiento');
   }, [firestore, user?.uid]);
 
-  // Consulta estable ordenada por actualización
+  // Consulta estable ordenada por fecha de actualización para reflejar cambios inmediatos
   const puntosQuery = useMemoFirebase(() => {
     if (!puntosRef) return null;
     return query(puntosRef, orderBy('updatedAt', 'desc'));
@@ -25,7 +27,7 @@ export function usePuntosStore() {
   const { data: puntos, isLoading } = useCollection<Punto>(puntosQuery);
 
   /**
-   * Agrega un nuevo punto de seguimiento.
+   * Agrega un nuevo punto de seguimiento de forma no bloqueante.
    */
   const addPunto = (punto: Punto) => {
     if (!firestore || !user?.uid) return;
@@ -66,12 +68,11 @@ export function usePuntosStore() {
     deleteDocumentNonBlocking(docRef);
   };
 
-  // Memorizar el objeto de retorno para evitar re-renders innecesarios en consumidores
   return useMemo(() => ({ 
     puntos: puntos || [], 
     addPunto, 
     updatePuntoStatus, 
     deletePunto, 
     isLoaded: !isLoading && !!user 
-  }), [puntos, isLoading, user, firestore]);
+  }), [puntos, isLoading, user]);
 }

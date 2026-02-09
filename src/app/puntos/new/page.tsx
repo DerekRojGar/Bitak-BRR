@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Loader2, ArrowLeft, Save, CheckCircle2 } from 'lucide-react';
+import { Sparkles, Loader2, ArrowLeft, Save, Database } from 'lucide-react';
 import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
 import Link from 'next/link';
 import { useUser, useFirestore } from '@/firebase';
@@ -21,26 +21,15 @@ import { collection, doc } from 'firebase/firestore';
 const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
 
 const RESPONSABLES: Responsable[] = [
-  'Andrea Flores',
-  'Arturo Sánchez',
-  'Benigno Rojas',
-  'Francisco Sánchez',
-  'Gabino Baez',
-  'Guadalupe Zuñiga',
-  'Guillermo Reyes',
-  'Juan Rosas',
-  'Keivin Rojas',
-  'Marco Bueno',
-  'Miguel Cuevas',
-  'Obed Gutiérrez',
-  'Paul Ahuatzi',
-  'Renato Casco',
-  'Todos'
+  'Andrea Flores', 'Arturo Sánchez', 'Benigno Rojas', 'Francisco Sánchez',
+  'Gabino Baez', 'Guadalupe Zuñiga', 'Guillermo Reyes', 'Juan Rosas',
+  'Keivin Rojas', 'Marco Bueno', 'Miguel Cuevas', 'Obed Gutiérrez',
+  'Paul Ahuatzi', 'Renato Casco', 'Todos'
 ].sort() as Responsable[];
 
 export default function NewPuntoPage() {
   const router = useRouter();
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
   const { firestore } = useFirestore();
   const { addPunto, puntos } = usePuntosStore();
   
@@ -62,8 +51,8 @@ export default function NewPuntoPage() {
     setIsSuggesting(true);
     try {
       const historicalData = puntos.length > 0 
-        ? JSON.stringify(puntos.slice(0, 5).map(p => ({ d: p.description, c: p.createdAt, t: p.targetClosureDate })))
-        : "No previous points recorded.";
+        ? JSON.stringify(puntos.slice(0, 3).map(p => ({ d: p.description, t: p.targetClosureDate })))
+        : "";
 
       const result = await suggestClosureDate({
         pointDetails: description,
@@ -87,11 +76,8 @@ export default function NewPuntoPage() {
 
     setIsSubmitting(true);
     
-    // Generar ID único usando Firestore SDK nativo
-    const userPuntosRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
-    const newDocRef = doc(userPuntosRef);
-    const puntoId = newDocRef.id;
-
+    // Generación de ID rápida
+    const puntoId = doc(collection(firestore, 'temp')).id;
     const now = new Date().toISOString();
     
     const newPunto: Punto = {
@@ -107,94 +93,81 @@ export default function NewPuntoPage() {
     };
 
     addPunto(newPunto);
-    
-    // Redirección inmediata (optimista)
     router.push('/puntos');
   };
 
-  const isFormReady = !!user && !!firestore && !isUserLoading && currentShift !== null;
+  const isReady = !!user && !!firestore && currentShift !== null;
 
   return (
     <div className="p-4 pb-24 space-y-4 md:max-w-md md:mx-auto">
-      <div className="flex items-center gap-2 mb-2">
-        <Link href="/">
-          <Button variant="ghost" size="icon" className="h-8 w-8">
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-        </Link>
-        <h1 className="text-2xl font-bold font-headline text-primary">Nuevo Punto</h1>
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2">
+          <Link href="/">
+            <Button variant="ghost" size="icon" className="h-8 w-8">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <h1 className="text-xl font-bold font-headline text-primary">Nuevo Punto</h1>
+        </div>
+        {!isReady && (
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground animate-pulse">
+            <Database className="h-3 w-3" /> Conectando...
+          </div>
+        )}
       </div>
 
-      {!isFormReady ? (
-        <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-center gap-3 text-amber-800 text-xs animate-pulse">
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-          Conectando a base de datos...
-        </div>
-      ) : (
-        <div className="bg-green-50 border border-green-200 p-3 rounded-xl flex items-center gap-3 text-green-800 text-xs">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          Base de datos lista.
-        </div>
-      )}
-
-      <Card className="shadow-md border-none ring-1 ring-border">
-        <CardHeader>
-          <CardTitle className="text-lg">Detalles Operativos</CardTitle>
-          <CardDescription>
-            Turno detectado: {currentShift || 'Calculando...'}
-          </CardDescription>
+      <Card className="shadow-md border-none ring-1 ring-border overflow-hidden">
+        <CardHeader className="bg-muted/30 pb-4">
+          <CardTitle className="text-base">Registro de Turno {currentShift || '...'}</CardTitle>
+          <CardDescription className="text-[11px]">Completa los campos para sincronizar con la base de datos.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="description">Descripción del Punto</Label>
+        <CardContent className="pt-6">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="space-y-1.5">
+              <Label htmlFor="description" className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Descripción</Label>
               <Textarea
                 id="description"
-                placeholder="Describe la incidencia o tarea..."
+                placeholder="¿Qué sucedió en este punto?"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="min-h-[100px] bg-muted/30 focus:bg-background transition-colors"
+                className="min-h-[90px] text-sm focus:ring-primary"
                 required
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Nave</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Nave</Label>
                 <Select value={nave} onValueChange={(v) => setNave(v as Nave)}>
-                  <SelectTrigger className="bg-muted/30">
-                    <SelectValue placeholder="Nave" />
+                  <SelectTrigger className="text-xs h-9">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {NAVES.map(n => (
-                      <SelectItem key={n} value={n}>{n}</SelectItem>
-                    ))}
+                    {NAVES.map(n => <SelectItem key={n} value={n} className="text-xs">{n}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label>Responsable</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Responsable</Label>
                 <Select value={responsable} onValueChange={(v) => setResponsable(v as Responsable)}>
-                  <SelectTrigger className="bg-muted/30">
-                    <SelectValue placeholder="Elegir..." />
+                  <SelectTrigger className="text-xs h-9">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {RESPONSABLES.map(r => (
-                      <SelectItem key={r} value={r}>{r}</SelectItem>
-                    ))}
+                    {RESPONSABLES.map(r => <SelectItem key={r} value={r} className="text-xs">{r}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
-            <div className="space-y-4 p-4 bg-primary/5 rounded-2xl border border-primary/10">
+            <div className="p-3 bg-primary/5 rounded-xl border border-primary/10 space-y-3">
               <div className="flex justify-between items-center">
-                <Label htmlFor="targetDate" className="text-primary font-bold">Cierre Objetivo</Label>
+                <Label htmlFor="targetDate" className="text-xs font-bold text-primary">Cierre Objetivo</Label>
                 <Button 
                   type="button" 
                   variant="ghost" 
                   size="sm" 
-                  className="h-8 gap-2 text-primary hover:bg-primary/10"
+                  className="h-7 text-[10px] gap-1.5 text-primary hover:bg-primary/10 px-2"
                   onClick={handleSuggestDate}
                   disabled={!description || isSuggesting}
                 >
@@ -208,33 +181,24 @@ export default function NewPuntoPage() {
                 type="date"
                 value={targetDate}
                 onChange={(e) => setTargetDate(e.target.value)}
-                className="bg-background border-primary/20"
+                className="h-9 text-xs"
                 required
               />
 
               {suggestionReason && (
-                <div className="text-[11px] text-primary/80 italic bg-white p-3 rounded-lg border border-primary/10 shadow-sm animate-in fade-in slide-in-from-top-1">
-                  <strong>Recomendación AI:</strong> {suggestionReason}
+                <div className="text-[10px] leading-tight text-primary/70 italic bg-white/80 p-2 rounded-lg border border-primary/5">
+                  <strong>AI:</strong> {suggestionReason}
                 </div>
               )}
             </div>
 
             <Button 
               type="submit" 
-              className="w-full h-14 text-lg shadow-xl font-bold gap-3 rounded-2xl"
-              disabled={!isFormReady || isSubmitting || !description || !targetDate}
+              className="w-full h-12 text-sm font-bold gap-2 rounded-xl shadow-lg"
+              disabled={!isReady || isSubmitting || !description || !targetDate}
             >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  Guardando...
-                </>
-              ) : (
-                <>
-                  <Save className="h-5 w-5" />
-                  Registrar Punto
-                </>
-              )}
+              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {isSubmitting ? 'Guardando...' : 'Registrar Punto'}
             </Button>
           </form>
         </CardContent>
