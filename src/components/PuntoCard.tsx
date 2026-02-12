@@ -1,11 +1,11 @@
+
 "use client"
 
 import { Punto, PuntoStatus } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User } from 'lucide-react';
-import { calculateDaysElapsed } from '@/lib/shift-utils';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -21,6 +21,17 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
     'Open': 'bg-blue-100 text-blue-700 border-blue-200',
     'In Progress': 'bg-orange-100 text-orange-700 border-orange-200',
     'Closed': 'bg-green-100 text-green-700 border-green-200',
+  };
+
+  const safeFormatDate = (dateStr: string | undefined, formatStr: string) => {
+    if (!dateStr) return 'No registrada';
+    try {
+      const date = parseISO(dateStr);
+      if (!isValid(date)) return 'Fecha inválida';
+      return format(date, formatStr, { locale: es });
+    } catch (e) {
+      return 'Error de fecha';
+    }
   };
 
   return (
@@ -52,11 +63,11 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
         <div className="grid grid-cols-2 gap-3">
           <div className="flex items-center gap-2 text-xs font-medium bg-muted/50 p-2 rounded-lg">
             <MapPin className="w-3.5 h-3.5 text-primary" />
-            <span>{punto.nave}</span>
+            <span className="truncate">{punto.nave}</span>
           </div>
           <div className="flex items-center gap-2 text-xs font-medium bg-muted/50 p-2 rounded-lg">
             <User className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span className="break-words">{punto.responsable}</span>
+            <span className="truncate">{punto.responsable}</span>
           </div>
         </div>
 
@@ -67,7 +78,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
               Creado
             </div>
             <p className="text-foreground">
-              {format(parseISO(punto.createdAt), 'dd/MM/yy HH:mm', { locale: es })}
+              {safeFormatDate(punto.createdAt, 'dd/MM/yy HH:mm')}
             </p>
           </div>
           <div className="flex flex-col gap-1">
@@ -76,7 +87,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
               Último Cambio
             </div>
             <p className="text-foreground">
-              {format(parseISO(punto.updatedAt), 'dd/MM/yy HH:mm', { locale: es })}
+              {safeFormatDate(punto.updatedAt, 'dd/MM/yy HH:mm')}
             </p>
           </div>
         </div>
@@ -84,7 +95,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
         <div className="pt-2 border-t text-xs">
           <div className="flex justify-between items-center">
             <span className="text-muted-foreground">Meta de Cierre:</span>
-            <span className="font-semibold">{format(parseISO(punto.targetClosureDate), 'dd MMM yyyy', { locale: es })}</span>
+            <span className="font-semibold">{safeFormatDate(punto.targetClosureDate, 'dd MMM yyyy')}</span>
           </div>
         </div>
 
