@@ -12,9 +12,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Loader2, ArrowLeft, Save, Zap } from 'lucide-react';
+import { Sparkles, Loader2, ArrowLeft, Save, Database } from 'lucide-react';
 import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
 import Link from 'next/link';
+import { useFirebase } from '@/firebase';
 
 const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
 
@@ -27,7 +28,8 @@ const RESPONSABLES: Responsable[] = [
 
 export default function NewPuntoPage() {
   const router = useRouter();
-  const { addPunto, puntos } = usePuntosStore();
+  const { addPunto, puntos, isLoaded } = usePuntosStore();
+  const { user } = useFirebase();
   
   const [description, setDescription] = useState('');
   const [targetDate, setTargetDate] = useState('');
@@ -68,26 +70,20 @@ export default function NewPuntoPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description || !targetDate || currentShift === null) return;
+    if (!description || !targetDate || currentShift === null || !user) return;
 
     setIsSubmitting(true);
     
-    const puntoId = `local_${Date.now()}`;
-    const now = new Date().toISOString();
-    
-    const newPunto: Punto = {
-      id: puntoId,
+    // addPunto ahora maneja la creación de IDs y fechas para Firestore
+    addPunto({
       description,
-      createdAt: now,
-      updatedAt: now,
       shift: currentShift as any,
       targetClosureDate: targetDate,
       status: 'Open',
       nave,
       responsable
-    };
+    } as any);
 
-    addPunto(newPunto);
     router.push('/puntos');
   };
 
@@ -102,96 +98,103 @@ export default function NewPuntoPage() {
           </Link>
           <h1 className="text-xl font-bold font-headline text-primary">Nuevo Punto</h1>
         </div>
-        <div className="flex items-center gap-1 text-[10px] text-green-600 font-bold">
-          <Zap className="h-3 w-3" /> Modo Local Activo
+        <div className="flex items-center gap-1 text-[10px] text-blue-600 font-bold">
+          <Database className="h-3 w-3" /> Conectado a la Nube
         </div>
       </div>
 
       <Card className="shadow-md border-none ring-1 ring-border overflow-hidden">
         <CardHeader className="bg-muted/30 pb-4">
           <CardTitle className="text-base">Registro de Turno {currentShift || '...'}</CardTitle>
-          <CardDescription className="text-[11px]">Guardado instantáneo en el dispositivo.</CardDescription>
+          <CardDescription className="text-[11px]">Sincronización automática con la cuenta.</CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="space-y-1.5">
-              <Label htmlFor="description" className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Descripción</Label>
-              <Textarea
-                id="description"
-                placeholder="¿Qué sucedió en este punto?"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="min-h-[90px] text-sm focus:ring-primary"
-                required
-              />
+          {!isLoaded ? (
+            <div className="flex flex-col items-center justify-center py-10 space-y-4">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <p className="text-xs text-muted-foreground">Sincronizando base de datos...</p>
             </div>
-
-            <div className="grid grid-cols-2 gap-3">
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-1.5">
-                <Label className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Nave</Label>
-                <Select value={nave} onValueChange={(v) => setNave(v as Nave)}>
-                  <SelectTrigger className="text-xs h-9">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {NAVES.map(n => <SelectItem key={n} value={n} className="text-xs">{n}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="description" className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Descripción</Label>
+                <Textarea
+                  id="description"
+                  placeholder="¿Qué sucedió en este punto?"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="min-h-[90px] text-sm focus:ring-primary"
+                  required
+                />
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Responsable</Label>
-                <Select value={responsable} onValueChange={(v) => setResponsable(v as Responsable)}>
-                  <SelectTrigger className="text-xs h-9">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {RESPONSABLES.map(r => <SelectItem key={r} value={r} className="text-xs">{r}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
 
-            <div className="p-3 bg-primary/5 rounded-xl border border-primary/10 space-y-3">
-              <div className="flex justify-between items-center">
-                <Label htmlFor="targetDate" className="text-xs font-bold text-primary">Cierre Objetivo</Label>
-                <Button 
-                  type="button" 
-                  variant="ghost" 
-                  size="sm" 
-                  className="h-7 text-[10px] gap-1.5 text-primary hover:bg-primary/10 px-2"
-                  onClick={handleSuggestDate}
-                  disabled={!description || isSuggesting}
-                >
-                  {isSuggesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
-                  AI Sugerir
-                </Button>
-              </div>
-              
-              <Input
-                id="targetDate"
-                type="date"
-                value={targetDate}
-                onChange={(e) => setTargetDate(e.target.value)}
-                className="h-9 text-xs"
-                required
-              />
-
-              {suggestionReason && (
-                <div className="text-[10px] leading-tight text-primary/70 italic bg-white/80 p-2 rounded-lg border border-primary/5">
-                  <strong>AI:</strong> {suggestionReason}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Nave</Label>
+                  <Select value={nave} onValueChange={(v) => setNave(v as Nave)}>
+                    <SelectTrigger className="text-xs h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {NAVES.map(n => <SelectItem key={n} value={n} className="text-xs">{n}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
-              )}
-            </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Responsable</Label>
+                  <Select value={responsable} onValueChange={(v) => setResponsable(v as Responsable)}>
+                    <SelectTrigger className="text-xs h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RESPONSABLES.map(r => <SelectItem key={r} value={r} className="text-xs">{r}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
-            <Button 
-              type="submit" 
-              className="w-full h-12 text-sm font-bold gap-2 rounded-xl shadow-lg"
-              disabled={isSubmitting || !description || !targetDate}
-            >
-              <Save className="h-4 w-4" />
-              Registrar Punto
-            </Button>
-          </form>
+              <div className="p-3 bg-primary/5 rounded-xl border border-primary/10 space-y-3">
+                <div className="flex justify-between items-center">
+                  <Label htmlFor="targetDate" className="text-xs font-bold text-primary">Cierre Objetivo</Label>
+                  <Button 
+                    type="button" 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-7 text-[10px] gap-1.5 text-primary hover:bg-primary/10 px-2"
+                    onClick={handleSuggestDate}
+                    disabled={!description || isSuggesting}
+                  >
+                    {isSuggesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                    AI Sugerir
+                  </Button>
+                </div>
+                
+                <Input
+                  id="targetDate"
+                  type="date"
+                  value={targetDate}
+                  onChange={(e) => setTargetDate(e.target.value)}
+                  className="h-9 text-xs"
+                  required
+                />
+
+                {suggestionReason && (
+                  <div className="text-[10px] leading-tight text-primary/70 italic bg-white/80 p-2 rounded-lg border border-primary/5">
+                    <strong>AI:</strong> {suggestionReason}
+                  </div>
+                )}
+              </div>
+
+              <Button 
+                type="submit" 
+                className="w-full h-12 text-sm font-bold gap-2 rounded-xl shadow-lg"
+                disabled={isSubmitting || !description || !targetDate}
+              >
+                <Save className="h-4 w-4" />
+                Guardar en la Nube
+              </Button>
+            </form>
+          )}
         </CardContent>
       </Card>
     </div>
