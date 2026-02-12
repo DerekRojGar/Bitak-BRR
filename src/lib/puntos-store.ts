@@ -1,79 +1,75 @@
 
 "use client"
 
-import { useFirestore, useUser, useCollection, useMemoFirebase, setDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, doc, query, orderBy } from 'firebase/firestore';
+import { useState, useEffect, useMemo } from 'react';
 import { Punto, PuntoStatus } from './types';
-import { useMemo } from 'react';
 
 /**
- * Hook centralizado y estable para gestionar puntos de seguimiento en tiempo real.
+ * Almacén local ultra-rápido que utiliza localStorage en lugar de bases de datos externas.
+ * Esto elimina problemas de conexión y latencia.
  */
 export function usePuntosStore() {
-  const { firestore, user } = useUser();
+  const [puntos, setPuntos] = useState<Punto[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  // Referencia a la colección del usuario - Solo cambia si el UID cambia
-  const puntosRef = useMemoFirebase(() => {
-    if (!firestore || !user?.uid) return null;
-    return collection(firestore, 'users', user.uid, 'puntos_seguimiento');
-  }, [firestore, user?.uid]);
+  // Cargar datos al iniciar
+  useEffect(() => {
+    const saved = localStorage.getItem('puntofijo_puntos');
+    if (saved) {
+      try {
+        setPuntos(JSON.parse(saved));
+      } catch (e) {
+        console.error("Error cargando datos locales", e);
+      }
+    }
+    setIsLoaded(true);
+  }, []);
 
-  // Consulta estable ordenada por fecha de actualización
-  const puntosQuery = useMemoFirebase(() => {
-    if (!puntosRef) return null;
-    return query(puntosRef, orderBy('updatedAt', 'desc'));
-  }, [puntosRef]);
-
-  const { data: puntos, isLoading } = useCollection<Punto>(puntosQuery);
+  // Guardar datos cuando cambien
+  useEffect(() => {
+    if (isLoaded) {
+      localStorage.setItem('puntofijo_puntos', JSON.stringify(puntos));
+    }
+  }, [puntos, isLoaded]);
 
   /**
-   * Agrega un nuevo punto de seguimiento.
-   * Utiliza el ID proporcionado o genera uno nuevo si es necesario.
+   * Agrega un nuevo punto de forma instantánea.
    */
   const addPunto = (punto: Punto) => {
-    if (!firestore || !user?.uid) return;
-    
-    const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', punto.id);
     const now = new Date().toISOString();
-    
     const puntoFinal: Punto = {
       ...punto,
       createdAt: punto.createdAt || now,
       updatedAt: now
     };
     
-    setDocumentNonBlocking(docRef, puntoFinal, { merge: true });
+    setPuntos(prev => [puntoFinal, ...prev]);
   };
 
   /**
-   * Actualiza el estado de un punto existente sin tocar la fecha de creación.
+   * Actualiza el estado de un punto localmente.
    */
   const updatePuntoStatus = (id: string, status: PuntoStatus) => {
-    if (!firestore || !user?.uid) return;
-    const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', id);
     const now = new Date().toISOString();
-    
-    updateDocumentNonBlocking(docRef, { 
-      status, 
-      updatedAt: now,
-      closedAt: status === 'Closed' ? now : null
-    });
+    setPuntos(prev => prev.map(p => 
+      p.id === id 
+        ? { ...p, status, updatedAt: now, closedAt: status === 'Closed' ? now : null } 
+        : p
+    ));
   };
 
   /**
-   * Elimina un punto de seguimiento permanentemente.
+   * Elimina un punto permanentemente del almacenamiento local.
    */
   const deletePunto = (id: string) => {
-    if (!firestore || !user?.uid) return;
-    const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', id);
-    deleteDocumentNonBlocking(docRef);
+    setPuntos(prev => prev.filter(p => p.id !== id));
   };
 
   return useMemo(() => ({ 
-    puntos: puntos || [], 
+    puntos, 
     addPunto, 
     updatePuntoStatus, 
     deletePunto, 
-    isLoaded: !isLoading && !!user 
-  }), [puntos, isLoading, user]);
+    isLoaded 
+  }), [puntos, isLoaded]);
 }

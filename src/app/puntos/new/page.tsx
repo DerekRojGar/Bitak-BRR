@@ -12,11 +12,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Loader2, ArrowLeft, Save, Database } from 'lucide-react';
+import { Sparkles, Loader2, ArrowLeft, Save, Zap } from 'lucide-react';
 import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
 import Link from 'next/link';
-import { useUser, useFirestore } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
 
 const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
 
@@ -29,8 +27,6 @@ const RESPONSABLES: Responsable[] = [
 
 export default function NewPuntoPage() {
   const router = useRouter();
-  const { user } = useUser();
-  const { firestore } = useFirestore();
   const { addPunto, puntos } = usePuntosStore();
   
   const [description, setDescription] = useState('');
@@ -72,12 +68,11 @@ export default function NewPuntoPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description || !targetDate || !user || !firestore || currentShift === null) return;
+    if (!description || !targetDate || currentShift === null) return;
 
     setIsSubmitting(true);
     
-    // Generación de ID compatible con reglas de seguridad
-    const puntoId = doc(collection(firestore, 'users', user.uid, 'puntos_seguimiento')).id;
+    const puntoId = `local_${Date.now()}`;
     const now = new Date().toISOString();
     
     const newPunto: Punto = {
@@ -92,14 +87,9 @@ export default function NewPuntoPage() {
       responsable
     };
 
-    // Guardado no bloqueante para mayor rapidez UI
     addPunto(newPunto);
-    
-    // Redirección inmediata
     router.push('/puntos');
   };
-
-  const isReady = !!user && !!firestore && currentShift !== null;
 
   return (
     <div className="p-4 pb-24 space-y-4 md:max-w-md md:mx-auto">
@@ -112,17 +102,15 @@ export default function NewPuntoPage() {
           </Link>
           <h1 className="text-xl font-bold font-headline text-primary">Nuevo Punto</h1>
         </div>
-        {!isReady && (
-          <div className="flex items-center gap-1 text-[10px] text-muted-foreground animate-pulse">
-            <Database className="h-3 w-3" /> Conectando...
-          </div>
-        )}
+        <div className="flex items-center gap-1 text-[10px] text-green-600 font-bold">
+          <Zap className="h-3 w-3" /> Modo Local Activo
+        </div>
       </div>
 
       <Card className="shadow-md border-none ring-1 ring-border overflow-hidden">
         <CardHeader className="bg-muted/30 pb-4">
           <CardTitle className="text-base">Registro de Turno {currentShift || '...'}</CardTitle>
-          <CardDescription className="text-[11px]">Completa los campos para sincronizar con la base de datos.</CardDescription>
+          <CardDescription className="text-[11px]">Guardado instantáneo en el dispositivo.</CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -198,10 +186,10 @@ export default function NewPuntoPage() {
             <Button 
               type="submit" 
               className="w-full h-12 text-sm font-bold gap-2 rounded-xl shadow-lg"
-              disabled={!isReady || isSubmitting || !description || !targetDate}
+              disabled={isSubmitting || !description || !targetDate}
             >
-              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {isSubmitting ? 'Guardando...' : 'Registrar Punto'}
+              <Save className="h-4 w-4" />
+              Registrar Punto
             </Button>
           </form>
         </CardContent>

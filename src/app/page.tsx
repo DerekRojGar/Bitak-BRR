@@ -6,7 +6,7 @@ import { usePuntosStore } from '@/lib/puntos-store';
 import { getCurrentShift, formatShiftLabel } from '@/lib/shift-utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, ListTodo, ClipboardList, Clock, ArrowRight, UserCircle } from 'lucide-react';
+import { Plus, ListTodo, ClipboardList, Clock, ArrowRight, UserCircle, Zap } from 'lucide-react';
 import Link from 'next/link';
 import PuntoCard from '@/components/PuntoCard';
 
@@ -18,7 +18,6 @@ export default function HomePage() {
     setCurrentShift(getCurrentShift());
   }, []);
   
-  // Mostrar solo los primeros 3 puntos que no estén cerrados
   const openPuntos = puntos.filter(p => p.status !== 'Closed').slice(0, 3);
 
   return (
@@ -38,8 +37,8 @@ export default function HomePage() {
               <h1 className="text-white text-xl font-bold font-headline">PuntoFijo</h1>
             </div>
           </div>
-          <div className="bg-accent text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm">
-            En Vivo
+          <div className="bg-green-500 text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-1">
+            <Zap className="w-3 h-3" /> Offline
           </div>
         </div>
 
@@ -88,7 +87,7 @@ export default function HomePage() {
 
           <div className="space-y-4">
             {!isLoaded ? (
-              <div className="py-8 text-center text-muted-foreground italic text-sm">Cargando puntos...</div>
+              <div className="py-8 text-center text-muted-foreground italic text-sm">Cargando memoria...</div>
             ) : openPuntos.length === 0 ? (
               <div className="py-12 text-center bg-white/50 border border-dashed rounded-2xl space-y-2">
                 <ClipboardList className="w-8 h-8 mx-auto opacity-20" />
