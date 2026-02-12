@@ -3,15 +3,17 @@
 import { usePuntosStore } from '@/lib/puntos-store';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/button';
 import { format, isToday, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
-import { ClipboardCheck, TrendingUp, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ClipboardCheck, TrendingUp, AlertCircle, CheckCircle2, Download, FileSpreadsheet } from 'lucide-react';
+import { exportPuntosToCSV } from '@/lib/export-utils';
 
 export default function ReportPage() {
   const { puntos, isLoaded } = usePuntosStore();
 
-  const todayPuntos = puntos.filter(p => isToday(parseISO(p.createdAt)));
+  const todayPuntos = puntos.filter(p => p.createdAt && isToday(parseISO(p.createdAt)));
   
   const statusCounts = {
     Open: puntos.filter(p => p.status === 'Open').length,
@@ -29,13 +31,29 @@ export default function ReportPage() {
     ? Math.round((statusCounts.Closed / puntos.length) * 100) 
     : 0;
 
+  const handleExport = () => {
+    exportPuntosToCSV(puntos);
+  };
+
   return (
     <div className="p-4 pb-24 space-y-6 md:max-w-md md:mx-auto">
-      <header>
-        <h1 className="text-2xl font-bold text-primary font-headline">Reporte Diario</h1>
-        <p className="text-muted-foreground text-sm">
-          {format(new Date(), "EEEE, d 'de' MMMM", { locale: es })}
-        </p>
+      <header className="flex justify-between items-start">
+        <div>
+          <h1 className="text-2xl font-bold text-primary font-headline">Reporte Diario</h1>
+          <p className="text-muted-foreground text-sm">
+            {format(new Date(), "EEEE, d 'de' MMMM", { locale: es })}
+          </p>
+        </div>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={handleExport}
+          className="h-10 gap-2 border-green-600 text-green-600 hover:bg-green-50 shadow-sm"
+          disabled={!isLoaded || puntos.length === 0}
+        >
+          <FileSpreadsheet className="h-4 w-4" />
+          Excel
+        </Button>
       </header>
 
       <div className="grid grid-cols-2 gap-4">
