@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { Punto, PuntoStatus } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText } from 'lucide-react';
-import { format, parseISO, isValid } from 'date-fns';
+import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle } from 'lucide-react';
+import { format, parseISO, isValid, isBefore, startOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -38,6 +38,25 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
     'Closed': 'bg-green-100 text-green-700 border-green-200',
   };
 
+  const getTrafficLight = () => {
+    if (punto.status === 'Closed') {
+      return { color: 'bg-green-500', label: 'Cerrado', icon: <CheckCircle2 className="w-3 h-3" /> };
+    }
+    
+    if (punto.targetClosureDate) {
+      const targetDate = startOfDay(parseISO(punto.targetClosureDate));
+      const today = startOfDay(new Date());
+      
+      if (isBefore(targetDate, today)) {
+        return { color: 'bg-red-500 animate-pulse', label: 'Vencido', icon: <AlertCircle className="w-3 h-3" /> };
+      }
+    }
+    
+    return { color: 'bg-yellow-400', label: 'En Tiempo', icon: <Timer className="w-3 h-3" /> };
+  };
+
+  const trafficLight = getTrafficLight();
+
   const safeFormatDate = (dateStr: string | undefined, formatStr: string) => {
     if (!dateStr) return 'No registrada';
     try {
@@ -59,15 +78,25 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
 
   return (
     <>
-      <Card className="overflow-hidden border-l-4 shadow-sm" style={{ borderLeftColor: punto.status === 'Open' ? '#3F51B5' : punto.status === 'In Progress' ? '#FF9800' : '#4CAF50' }}>
+      <Card className="overflow-hidden border-l-4 shadow-sm relative" style={{ borderLeftColor: trafficLight.color === 'bg-red-500 animate-pulse' ? '#ef4444' : trafficLight.color === 'bg-yellow-400' ? '#facc15' : '#22c55e' }}>
         <CardHeader className="pb-2">
           <div className="flex justify-between items-start">
-            <Badge variant="outline" className={cn("font-medium", statusColors[punto.status])}>
-              {punto.status === 'Open' && <CircleDashed className="w-3 h-3 mr-1" />}
-              {punto.status === 'In Progress' && <Timer className="w-3 h-3 mr-1" />}
-              {punto.status === 'Closed' && <CheckCircle2 className="w-3 h-3 mr-1" />}
-              {punto.status}
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className={cn("font-medium", statusColors[punto.status])}>
+                {punto.status === 'Open' && <CircleDashed className="w-3 h-3 mr-1" />}
+                {punto.status === 'In Progress' && <Timer className="w-3 h-3 mr-1" />}
+                {punto.status === 'Closed' && <CheckCircle2 className="w-3 h-3 mr-1" />}
+                {punto.status}
+              </Badge>
+              {/* Semáforo Visual */}
+              <div className={cn(
+                "flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-sm",
+                trafficLight.color
+              )}>
+                {trafficLight.icon}
+                {trafficLight.label}
+              </div>
+            </div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
                 T{punto.shift}
@@ -108,26 +137,25 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
             <div className="flex flex-col gap-1">
               <div className="flex items-center text-muted-foreground">
                 <Clock className="w-3 h-3 mr-1" />
-                Último Cambio
+                Meta de Cierre
               </div>
-              <p className="text-foreground">
-                {safeFormatDate(punto.updatedAt, 'dd/MM/yy HH:mm')}
+              <p className={cn(
+                "text-foreground",
+                trafficLight.label === 'Vencido' && "text-red-600"
+              )}>
+                {safeFormatDate(punto.targetClosureDate, 'dd MMM yyyy')}
               </p>
             </div>
           </div>
-
-          <div className="pt-2 border-t text-xs space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">Meta de Cierre:</span>
-              <span className="font-semibold">{safeFormatDate(punto.targetClosureDate, 'dd MMM yyyy')}</span>
-            </div>
-             {punto.closedAt && (
+          
+          {punto.status === 'Closed' && punto.closedAt && (
+            <div className="pt-2 border-t text-xs">
               <div className="flex justify-between items-center text-green-700">
                 <span className="font-bold">Cerrado el:</span>
                 <span className="font-semibold">{safeFormatDate(punto.closedAt, 'dd MMM yyyy HH:mm')}</span>
               </div>
-            )}
-          </div>
+            </div>
+          )}
           
           {punto.status === 'Closed' && punto.closingComment && (
             <div className="pt-3 border-t bg-slate-50 p-3 rounded-lg">
