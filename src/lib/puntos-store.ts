@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
@@ -8,14 +7,9 @@ import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-/**
- * Almacén sincronizado con Firebase Firestore.
- * Proporciona persistencia en la nube y actualizaciones en tiempo real.
- */
 export function usePuntosStore() {
   const { user, firestore } = useFirebase();
 
-  // Consulta estable para los puntos del usuario actual
   const puntosQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
@@ -26,18 +20,13 @@ export function usePuntosStore() {
 
   const { data: puntos, isLoading } = useCollection<Punto>(puntosQuery);
 
-  /**
-   * Agrega un nuevo punto a Firestore de forma segura.
-   */
-  const addPunto = (puntoData: Omit<Punto, 'id' | 'createdAt' | 'updatedAt' | 'closedAt' | 'closingComment'>) => {
+  const addPunto = (puntoData: Omit<Punto, 'id' | 'createdAt' | 'updatedAt' | 'closedAt' | 'closingComment' | 'closedBy'>) => {
     if (!firestore || !user) return;
     
-    // Generamos una referencia para obtener un ID válido de Firestore
     const colRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
     const newDocRef = doc(colRef);
     const now = new Date().toISOString();
     
-    // El ID del objeto DEBE coincidir con el ID del documento para las reglas de seguridad
     const punto: Punto = {
       ...puntoData,
       id: newDocRef.id,
@@ -54,10 +43,7 @@ export function usePuntosStore() {
     });
   };
 
-  /**
-   * Actualiza el estado en Firestore con sincronización optimista.
-   */
-  const updatePuntoStatus = (id: string, status: PuntoStatus, closingComment?: string) => {
+  const updatePuntoStatus = (id: string, status: PuntoStatus, closingComment?: string, closedBy?: string) => {
     if (!firestore || !user) return;
     const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', id);
     
@@ -71,18 +57,18 @@ export function usePuntosStore() {
       if (closingComment && closingComment.trim()) {
         updateData.closingComment = closingComment;
       }
+      if (closedBy && closedBy.trim()) {
+        updateData.closedBy = closedBy;
+      }
     } else {
-      // Al reabrir, limpiamos los campos de cierre
       updateData.closedAt = null;
       updateData.closingComment = null;
+      updateData.closedBy = null;
     }
     
     updateDocumentNonBlocking(docRef, updateData);
   };
 
-  /**
-   * Elimina permanentemente de Firestore.
-   */
   const deletePunto = (id: string) => {
     if (!firestore || !user) return;
     const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', id);

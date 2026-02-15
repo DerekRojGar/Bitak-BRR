@@ -24,13 +24,15 @@ export type Responsable =
 export interface Punto {
   id: string;
   description: string;
-  createdAt: string; // ISO string - Fecha original
-  updatedAt: string; // ISO string - Últimos cambios
+  createdAt: string; // ISO string
+  updatedAt: string; // ISO string
   shift: Shift;
   targetClosureDate: string; // ISO string (YYYY-MM-DD)
   closedAt?: string; // ISO string
   status: PuntoStatus;
   nave: Nave;
   responsable: Responsable;
+  createdBy: string; // Solo nombre
+  closedBy?: string; // Solo nombre
   closingComment?: string;
 }

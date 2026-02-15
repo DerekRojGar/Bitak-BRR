@@ -8,11 +8,12 @@ import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } fro
 export function exportPuntosToCSV(puntos: Punto[]) {
   if (!puntos || puntos.length === 0) return;
 
-  // Encabezados optimizados para tablas dinámicas y análisis histórico
   const headers = [
     'ID Registro',
     'Nave',
-    'Responsable',
+    'Responsable Asignado',
+    'Registrado Por',
+    'Cerrado Por',
     'Turno',
     'Estatus Actual',
     'Alerta (Semaforo)',
@@ -31,14 +32,12 @@ export function exportPuntosToCSV(puntos: Punto[]) {
     const targetDate = p.targetClosureDate ? parseISO(p.targetClosureDate) : null;
     const closedAt = p.closedAt ? parseISO(p.closedAt) : null;
 
-    // 1. Cálculo de Días Abierto: (Cierre - Creación) o (Hoy - Creación)
     let daysElapsed = 0;
     if (createdAt && isValid(createdAt)) {
       const endDate = (p.status === 'Closed' && closedAt && isValid(closedAt)) ? closedAt : today;
       daysElapsed = differenceInDays(startOfDay(endDate), startOfDay(createdAt));
     }
 
-    // 2. Determinación de Semáforo para el histórico
     let semaforo = 'En Tiempo';
     if (p.status === 'Closed') {
       semaforo = 'Cerrado';
@@ -46,7 +45,6 @@ export function exportPuntosToCSV(puntos: Punto[]) {
       semaforo = 'Vencido';
     }
 
-    // 3. Indicador de Cumplimiento para KPI
     let cumplimiento = 'Pendiente';
     if (p.status === 'Closed' && closedAt && isValid(closedAt) && targetDate && isValid(targetDate)) {
       cumplimiento = (isBefore(startOfDay(closedAt), startOfDay(targetDate)) || 
@@ -62,10 +60,12 @@ export function exportPuntosToCSV(puntos: Punto[]) {
       p.id,
       p.nave,
       p.responsable,
+      p.createdBy,
+      p.closedBy || '',
       p.shift,
       p.status,
       semaforo,
-      `"${p.description.replace(/"/g, '""').replace(/\n/g, ' ')}"`, // Limpiar descripción de saltos de línea
+      `"${p.description.replace(/"/g, '""').replace(/\n/g, ' ')}"`,
       p.createdAt ? format(parseISO(p.createdAt), 'yyyy-MM-dd HH:mm') : '',
       p.targetClosureDate ? format(parseISO(p.targetClosureDate), 'yyyy-MM-dd') : '',
       p.closedAt ? format(parseISO(p.closedAt), 'yyyy-MM-dd HH:mm') : '',
@@ -75,13 +75,11 @@ export function exportPuntosToCSV(puntos: Punto[]) {
     ];
   });
 
-  // Construir contenido CSV
   const csvContent = [
     headers.join(';'),
     ...rows.map(row => row.join(';'))
   ].join('\n');
 
-  // Crear Blob y descargar (incluyendo BOM \uFEFF para que Excel detecte UTF-8 correctamente)
   const BOM = '\uFEFF';
   const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);

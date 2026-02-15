@@ -1,18 +1,17 @@
-
 "use client"
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePuntosStore } from '@/lib/puntos-store';
 import { getCurrentShift } from '@/lib/shift-utils';
-import { Punto, Nave, Responsable } from '@/lib/types';
+import { Nave, Responsable } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Loader2, ArrowLeft, Save, Database } from 'lucide-react';
+import { Sparkles, Loader2, ArrowLeft, Save, Database, User } from 'lucide-react';
 import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
 import Link from 'next/link';
 import { useFirebase } from '@/firebase';
@@ -35,6 +34,7 @@ export default function NewPuntoPage() {
   const [targetDate, setTargetDate] = useState('');
   const [nave, setNave] = useState<Nave>('Nave 04');
   const [responsable, setResponsable] = useState<Responsable>('Todos');
+  const [createdBy, setCreatedBy] = useState('');
   const [isSuggesting, setIsSuggesting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [suggestionReason, setSuggestionReason] = useState('');
@@ -70,19 +70,19 @@ export default function NewPuntoPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description || !targetDate || currentShift === null || !user) return;
+    if (!description || !targetDate || !createdBy || currentShift === null || !user) return;
 
     setIsSubmitting(true);
     
-    // addPunto ahora maneja la creación de IDs y fechas para Firestore
     addPunto({
       description,
       shift: currentShift as any,
       targetClosureDate: targetDate,
       status: 'Open',
       nave,
-      responsable
-    } as any);
+      responsable,
+      createdBy: createdBy.trim().split(' ')[0] // Asegurar solo primer nombre
+    });
 
     router.push('/puntos');
   };
@@ -99,7 +99,7 @@ export default function NewPuntoPage() {
           <h1 className="text-xl font-bold font-headline text-primary">Nuevo Punto</h1>
         </div>
         <div className="flex items-center gap-1 text-[10px] text-blue-600 font-bold">
-          <Database className="h-3 w-3" /> Conectado a la Nube
+          <Database className="h-3 w-3" /> En Línea
         </div>
       </div>
 
@@ -116,6 +116,21 @@ export default function NewPuntoPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="space-y-1.5">
+                <Label htmlFor="createdBy" className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Tu Nombre (Solo Nombre)</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="createdBy"
+                    placeholder="Ej: Juan"
+                    value={createdBy}
+                    onChange={(e) => setCreatedBy(e.target.value)}
+                    className="pl-10 text-sm focus:ring-primary h-11"
+                    required
+                  />
+                </div>
+              </div>
+
               <div className="space-y-1.5">
                 <Label htmlFor="description" className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Descripción</Label>
                 <Textarea
@@ -188,7 +203,7 @@ export default function NewPuntoPage() {
               <Button 
                 type="submit" 
                 className="w-full h-12 text-sm font-bold gap-2 rounded-xl shadow-lg"
-                disabled={isSubmitting || !description || !targetDate}
+                disabled={isSubmitting || !description || !targetDate || !createdBy}
               >
                 <Save className="h-4 w-4" />
                 Guardar en la Nube

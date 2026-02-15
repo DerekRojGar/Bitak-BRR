@@ -1,11 +1,10 @@
-
 "use client"
 
 import { useState } from 'react';
 import { Punto, PuntoStatus } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle } from 'lucide-react';
+import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle, UserCheck } from 'lucide-react';
 import { format, parseISO, isValid, isBefore, startOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
@@ -21,16 +20,18 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 
 interface PuntoCardProps {
   punto: Punto;
-  onStatusChange?: (id: string, status: PuntoStatus, closingComment?: string) => void;
+  onStatusChange?: (id: string, status: PuntoStatus, closingComment?: string, closedBy?: string) => void;
   onDelete?: (id: string) => void;
 }
 
 export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCardProps) {
   const [isCloseDialogOpen, setCloseDialogOpen] = useState(false);
   const [closingComment, setClosingComment] = useState('');
+  const [closedBy, setClosedBy] = useState('');
 
   const statusColors = {
     'Open': 'bg-blue-100 text-blue-700 border-blue-200',
@@ -70,9 +71,10 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
   
   const handleCloseConfirm = () => {
     if (onStatusChange) {
-      onStatusChange(punto.id, 'Closed', closingComment);
+      onStatusChange(punto.id, 'Closed', closingComment, closedBy.trim().split(' ')[0]);
     }
     setClosingComment('');
+    setClosedBy('');
     setCloseDialogOpen(false);
   };
 
@@ -88,7 +90,6 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
                 {punto.status === 'Closed' && <CheckCircle2 className="w-3 h-3 mr-1" />}
                 {punto.status}
               </Badge>
-              {/* Semáforo Visual */}
               <div className={cn(
                 "flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-sm",
                 trafficLight.color
@@ -111,6 +112,9 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
           <CardTitle className="text-lg leading-tight mt-2 font-headline">
             {punto.description}
           </CardTitle>
+          <div className="flex items-center gap-1.5 mt-1 text-[10px] text-muted-foreground font-semibold italic">
+            <User className="w-3 h-3" /> Registrado por: <span className="text-primary not-italic">{punto.createdBy}</span>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -119,7 +123,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
               <span className="truncate">{punto.nave}</span>
             </div>
             <div className="flex items-center gap-2 text-xs font-medium bg-muted/50 p-2 rounded-lg">
-              <User className="w-3.5 h-3.5 text-primary shrink-0" />
+              <UserCheck className="w-3.5 h-3.5 text-primary shrink-0" />
               <span className="truncate">{punto.responsable}</span>
             </div>
           </div>
@@ -149,10 +153,14 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
           </div>
           
           {punto.status === 'Closed' && punto.closedAt && (
-            <div className="pt-2 border-t text-xs">
+            <div className="pt-2 border-t text-xs space-y-1">
               <div className="flex justify-between items-center text-green-700">
-                <span className="font-bold">Cerrado el:</span>
-                <span className="font-semibold">{safeFormatDate(punto.closedAt, 'dd MMM yyyy HH:mm')}</span>
+                <span className="font-bold">Cerrado por:</span>
+                <span className="font-semibold">{punto.closedBy}</span>
+              </div>
+              <div className="flex justify-between items-center text-green-600 text-[10px]">
+                <span>Fecha:</span>
+                <span>{safeFormatDate(punto.closedAt, 'dd MMM yyyy HH:mm')}</span>
               </div>
             </div>
           )}
@@ -194,18 +202,29 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
           <DialogHeader>
             <DialogTitle>Finalizar Punto de Seguimiento</DialogTitle>
             <DialogDescription>
-              Añade un comentario de cierre para documentar la resolución. Este quedará registrado permanentemente.
+              Documenta quién cierra el punto y los detalles de la resolución.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid w-full gap-2">
-              <Label htmlFor="closing-comment" className="font-bold">Comentario de Cierre</Label>
+              <Label htmlFor="closedBy" className="font-bold text-xs uppercase text-muted-foreground">Tu Nombre (Solo Nombre)</Label>
+              <Input
+                id="closedBy"
+                placeholder="Ej: Pedro"
+                value={closedBy}
+                onChange={(e) => setClosedBy(e.target.value)}
+                required
+              />
+            </div>
+            <div className="grid w-full gap-2">
+              <Label htmlFor="closing-comment" className="font-bold text-xs uppercase text-muted-foreground">Comentario de Cierre</Label>
               <Textarea
                 id="closing-comment"
                 placeholder="Ej: Se completó la reparación del sensor..."
                 value={closingComment}
                 onChange={(e) => setClosingComment(e.target.value)}
                 className="min-h-[100px]"
+                required
               />
             </div>
           </div>
@@ -216,7 +235,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
             <Button 
               type="submit"
               onClick={handleCloseConfirm}
-              disabled={!closingComment.trim()}
+              disabled={!closingComment.trim() || !closedBy.trim()}
               className="bg-green-600 hover:bg-green-700"
             >
               Confirmar Cierre

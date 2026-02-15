@@ -14,10 +14,12 @@
         "status": { "type": "string", "enum": ["Open", "In Progress", "Closed"] },
         "nave": { "type": "string", "enum": ["Nave 04", "Nave 84", "Nave 81", "Nave 102", "Todos"] },
         "responsable": { "type": "string" },
+        "createdBy": { "type": "string", "description": "Primer nombre de quien registra el punto." },
+        "closedBy": { "type": "string", "description": "Primer nombre de quien cierra el punto." },
         "closedAt": { "type": "string", "format": "date-time" },
         "closingComment": { "type": "string" }
       },
-      "required": ["id", "description", "createdAt", "updatedAt", "shift", "targetClosureDate", "status", "nave", "responsable"]
+      "required": ["id", "description", "createdAt", "updatedAt", "shift", "targetClosureDate", "status", "nave", "responsable", "createdBy"]
     }
   },
   "auth": {
