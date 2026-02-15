@@ -21,6 +21,12 @@ export type Responsable =
   | 'Renato Casco'
   | 'Todos';
 
+export interface FollowUp {
+  comment: string;
+  createdBy: string; // Solo nombre
+  createdAt: string; // ISO string
+}
+
 export interface Punto {
   id: string;
   description: string;
@@ -35,4 +41,5 @@ export interface Punto {
   createdBy: string; // Solo nombre
   closedBy?: string; // Solo nombre
   closingComment?: string;
+  followUps?: FollowUp[];
 }

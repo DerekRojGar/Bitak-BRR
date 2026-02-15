@@ -2,7 +2,7 @@
 
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, doc, setDoc } from 'firebase/firestore';
-import { Punto, PuntoStatus } from './types';
+import { Punto, PuntoStatus, FollowUp } from './types';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -20,7 +20,7 @@ export function usePuntosStore() {
 
   const { data: puntos, isLoading } = useCollection<Punto>(puntosQuery);
 
-  const addPunto = (puntoData: Omit<Punto, 'id' | 'createdAt' | 'updatedAt' | 'closedAt' | 'closingComment' | 'closedBy'>) => {
+  const addPunto = (puntoData: Omit<Punto, 'id' | 'createdAt' | 'updatedAt' | 'closedAt' | 'closingComment' | 'closedBy' | 'followUps'>) => {
     if (!firestore || !user) return;
     
     const colRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
@@ -68,6 +68,34 @@ export function usePuntosStore() {
     
     updateDocumentNonBlocking(docRef, updateData);
   };
+  
+  const addFollowUp = (puntoId: string, followUpData: Omit<FollowUp, 'createdAt'>) => {
+    if (!firestore || !user || !puntos) return;
+    
+    const punto = puntos.find(p => p.id === puntoId);
+    if (!punto) {
+        console.error("Punto not found to add followup");
+        return;
+    }
+
+    const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', puntoId);
+    const now = new Date().toISOString();
+
+    const newFollowUp: FollowUp = {
+      ...followUpData,
+      createdAt: now
+    };
+
+    const currentFollowUps = punto.followUps || [];
+
+    const updateData = {
+        followUps: [...currentFollowUps, newFollowUp],
+        updatedAt: now
+    };
+    
+    updateDocumentNonBlocking(docRef, updateData);
+  };
+
 
   const deletePunto = (id: string) => {
     if (!firestore || !user) return;
@@ -80,6 +108,7 @@ export function usePuntosStore() {
     addPunto,
     updatePuntoStatus,
     deletePunto,
+    addFollowUp,
     isLoaded: !isLoading && !!user
   };
 }

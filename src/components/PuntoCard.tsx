@@ -1,10 +1,11 @@
 "use client"
 
 import { useState } from 'react';
-import { Punto, PuntoStatus } from '@/lib/types';
+import { Punto, PuntoStatus, FollowUp } from '@/lib/types';
+import { usePuntosStore } from '@/lib/puntos-store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle, UserCheck } from 'lucide-react';
+import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle, UserCheck, MessageSquarePlus, MessageCircle } from 'lucide-react';
 import { format, parseISO, isValid, isBefore, startOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
@@ -29,9 +30,15 @@ interface PuntoCardProps {
 }
 
 export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCardProps) {
+  const { addFollowUp } = usePuntosStore();
   const [isCloseDialogOpen, setCloseDialogOpen] = useState(false);
   const [closingComment, setClosingComment] = useState('');
   const [closedBy, setClosedBy] = useState('');
+
+  const [isFollowUpDialogOpen, setFollowUpDialogOpen] = useState(false);
+  const [followUpComment, setFollowUpComment] = useState('');
+  const [followUpCreatedBy, setFollowUpCreatedBy] = useState('');
+
 
   const statusColors = {
     'Open': 'bg-blue-100 text-blue-700 border-blue-200',
@@ -76,6 +83,19 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
     setClosingComment('');
     setClosedBy('');
     setCloseDialogOpen(false);
+  };
+
+  const handleAddFollowUpConfirm = () => {
+    if (!followUpComment.trim() || !followUpCreatedBy.trim()) return;
+
+    addFollowUp(punto.id, {
+      comment: followUpComment,
+      createdBy: followUpCreatedBy.trim().split(' ')[0],
+    });
+
+    setFollowUpComment('');
+    setFollowUpCreatedBy('');
+    setFollowUpDialogOpen(false);
   };
 
   return (
@@ -152,6 +172,25 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
             </div>
           </div>
           
+          {(punto.followUps && punto.followUps.length > 0) && (
+            <div className="pt-3 border-t">
+                <h4 className="text-xs font-bold uppercase text-muted-foreground tracking-wider mb-2">Seguimientos</h4>
+                <div className="space-y-3 max-h-40 overflow-y-auto pr-2 -mr-2">
+                    {punto.followUps.slice().reverse().map((followUp, index) => (
+                        <div key={index} className="flex gap-3 text-xs bg-slate-50 p-2.5 rounded-lg border">
+                            <MessageCircle className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                            <div>
+                                <p className="italic text-foreground/90">"{followUp.comment}"</p>
+                                <p className="text-right text-[10px] text-muted-foreground mt-1.5">
+                                    — <span className="font-bold">{followUp.createdBy}</span> el {safeFormatDate(followUp.createdAt, 'dd MMM yy, HH:mm')}
+                                </p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+          )}
+
           {punto.status === 'Closed' && punto.closedAt && (
             <div className="pt-2 border-t text-xs space-y-1">
               <div className="flex justify-between items-center text-green-700">
@@ -188,9 +227,15 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
                 </Button>
               )}
               {punto.status !== 'Closed' && (
-                <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8 border-green-600 text-green-600 hover:bg-green-50" onClick={() => setCloseDialogOpen(true)}>
-                  Cerrar Punto
-                </Button>
+                <>
+                  <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8" onClick={() => setFollowUpDialogOpen(true)}>
+                    <MessageSquarePlus className="h-3.5 w-3.5 mr-1" />
+                    Seguimiento
+                  </Button>
+                  <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8 border-green-600 text-green-600 hover:bg-green-50" onClick={() => setCloseDialogOpen(true)}>
+                    Cerrar Punto
+                  </Button>
+                </>
               )}
             </div>
           )}
@@ -239,6 +284,52 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
               className="bg-green-600 hover:bg-green-700"
             >
               Confirmar Cierre
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isFollowUpDialogOpen} onOpenChange={setFollowUpDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Añadir Seguimiento</DialogTitle>
+            <DialogDescription>
+              Añade un comentario sobre el progreso de este punto sin cambiar su estado. Esta acción modificará la fecha de última actualización.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid w-full gap-2">
+              <Label htmlFor="followUpBy" className="font-bold text-xs uppercase text-muted-foreground">Tu Nombre (Solo Nombre)</Label>
+              <Input
+                id="followUpBy"
+                placeholder="Ej: Laura"
+                value={followUpCreatedBy}
+                onChange={(e) => setFollowUpCreatedBy(e.target.value)}
+                required
+              />
+            </div>
+            <div className="grid w-full gap-2">
+              <Label htmlFor="followup-comment" className="font-bold text-xs uppercase text-muted-foreground">Comentario de Seguimiento</Label>
+              <Textarea
+                id="followup-comment"
+                placeholder="Ej: Se contactó al proveedor, se espera respuesta..."
+                value={followUpComment}
+                onChange={(e) => setFollowUpComment(e.target.value)}
+                className="min-h-[100px]"
+                required
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline">Cancelar</Button>
+            </DialogClose>
+            <Button 
+              type="submit"
+              onClick={handleAddFollowUpConfirm}
+              disabled={!followUpComment.trim() || !followUpCreatedBy.trim()}
+            >
+              Guardar Seguimiento
             </Button>
           </DialogFooter>
         </DialogContent>

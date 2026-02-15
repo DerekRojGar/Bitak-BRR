@@ -17,7 +17,20 @@
         "createdBy": { "type": "string", "description": "Primer nombre de quien registra el punto." },
         "closedBy": { "type": "string", "description": "Primer nombre de quien cierra el punto." },
         "closedAt": { "type": "string", "format": "date-time" },
-        "closingComment": { "type": "string" }
+        "closingComment": { "type": "string" },
+        "followUps": {
+          "type": "array",
+          "description": "A list of follow-up comments on the tracking point.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "comment": { "type": "string" },
+              "createdBy": { "type": "string" },
+              "createdAt": { "type": "string", "format": "date-time" }
+            },
+            "required": ["comment", "createdBy", "createdAt"]
+          }
+        }
       },
       "required": ["id", "description", "createdAt", "updatedAt", "shift", "targetClosureDate", "status", "nave", "responsable", "createdBy"]
     }
