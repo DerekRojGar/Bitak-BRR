@@ -29,7 +29,7 @@ export function usePuntosStore() {
   /**
    * Agrega un nuevo punto a Firestore de forma segura.
    */
-  const addPunto = (puntoData: Omit<Punto, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const addPunto = (puntoData: Omit<Punto, 'id' | 'createdAt' | 'updatedAt' | 'closedAt' | 'closingComment'>) => {
     if (!firestore || !user) return;
     
     // Generamos una referencia para obtener un ID válido de Firestore
@@ -57,14 +57,26 @@ export function usePuntosStore() {
   /**
    * Actualiza el estado en Firestore con sincronización optimista.
    */
-  const updatePuntoStatus = (id: string, status: PuntoStatus) => {
+  const updatePuntoStatus = (id: string, status: PuntoStatus, closingComment?: string) => {
     if (!firestore || !user) return;
     const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', id);
-    const updateData = { 
+    
+    const updateData: any = { 
       status, 
-      updatedAt: new Date().toISOString(),
-      closedAt: status === 'Closed' ? new Date().toISOString() : null 
+      updatedAt: new Date().toISOString()
     };
+
+    if (status === 'Closed') {
+      updateData.closedAt = new Date().toISOString();
+      if (closingComment && closingComment.trim()) {
+        updateData.closingComment = closingComment;
+      }
+    } else {
+      // Al reabrir, limpiamos los campos de cierre
+      updateData.closedAt = null;
+      updateData.closingComment = null;
+    }
+    
     updateDocumentNonBlocking(docRef, updateData);
   };
 

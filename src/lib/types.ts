@@ -32,4 +32,5 @@ export interface Punto {
   status: PuntoStatus;
   nave: Nave;
   responsable: Responsable;
+  closingComment?: string;
 }
