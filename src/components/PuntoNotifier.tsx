@@ -18,8 +18,8 @@ export function PuntoNotifier() {
   useEffect(() => {
     // Create audio element on the client-side once
     if (typeof window !== 'undefined' && !audioRef.current) {
-      // Using a reliable, free-to-use sound
-      audioRef.current = new Audio('https://actions.google.com/sounds/v1/alarms/notification_high_intensity.ogg');
+      // Using a reliable, free-to-use sound in MP3 format for better compatibility
+      audioRef.current = new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.mp3');
       audioRef.current.load();
     }
     
@@ -41,9 +41,13 @@ export function PuntoNotifier() {
 
     if (newPuntos.length > 0) {
       // Play sound only once, even if multiple points are added in the same batch
-      audioRef.current?.play().catch(error => {
-        console.error("Audio playback failed. User interaction might be required.", error);
-      });
+      const playPromise = audioRef.current?.play();
+      if (playPromise !== undefined) {
+          playPromise.catch(error => {
+          // Autoplay was prevented.
+          console.error("Audio playback failed:", error);
+        });
+      }
 
       // Show a toast for each new point
       newPuntos.forEach(newPunto => {
