@@ -2,8 +2,26 @@ import { Punto } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
 
 /**
+ * Escapes a value for use in a CSV file, according to RFC 4180.
+ * - Encloses fields in double quotes if they contain commas, newlines, or double quotes.
+ * - Escapes double quotes within the field by doubling them.
+ */
+const escapeCsvValue = (value: string | number | null | undefined): string => {
+  if (value === null || value === undefined) {
+    return '';
+  }
+  const stringValue = String(value);
+  
+  if (/[",\n]/.test(stringValue)) {
+    return `"${stringValue.replace(/"/g, '""')}"`;
+  }
+  
+  return stringValue;
+};
+
+/**
  * Convierte un array de puntos a formato CSV optimizado para análisis estadístico e histórico.
- * Utiliza punto y coma (;) para compatibilidad directa con Excel en regiones latinas.
+ * Utiliza coma (,) como separador para máxima compatibilidad con Excel y otros visores de CSV.
  */
 export function exportPuntosToCSV(puntos: Punto[]) {
   if (!puntos || puntos.length === 0) return;
@@ -56,7 +74,7 @@ export function exportPuntosToCSV(puntos: Punto[]) {
                      ? 'En Tiempo' : 'Atrasado';
     }
 
-    return [
+    const rowValues = [
       p.id,
       p.nave,
       p.responsable,
@@ -65,23 +83,25 @@ export function exportPuntosToCSV(puntos: Punto[]) {
       p.shift,
       p.status,
       semaforo,
-      `"${p.description.replace(/"/g, '""').replace(/\n/g, ' ')}"`,
+      p.description,
       p.createdAt ? format(parseISO(p.createdAt), 'yyyy-MM-dd HH:mm') : '',
       p.targetClosureDate ? format(parseISO(p.targetClosureDate), 'yyyy-MM-dd') : '',
       p.closedAt ? format(parseISO(p.closedAt), 'yyyy-MM-dd HH:mm') : '',
-      p.closingComment ? `"${p.closingComment.replace(/"/g, '""').replace(/\n/g, ' ')}"` : '',
+      p.closingComment || '',
       daysElapsed,
       cumplimiento
     ];
+
+    return rowValues.map(escapeCsvValue).join(',');
   });
 
   const csvContent = [
-    headers.join(';'),
-    ...rows.map(row => row.join(';'))
+    headers.map(escapeCsvValue).join(','),
+    ...rows
   ].join('\n');
 
   const BOM = '\uFEFF';
-  const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   
   const link = document.createElement('a');
