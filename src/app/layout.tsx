@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { AuthInitializer } from '@/components/AuthInitializer';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+import { PuntoNotifier } from '@/components/PuntoNotifier';
 
 export const metadata: Metadata = {
   title: 'PuntoFijo - Control de Minutas',
@@ -29,6 +30,7 @@ export default function RootLayout({
         <FirebaseClientProvider>
           <FirebaseErrorListener />
           <AuthInitializer />
+          <PuntoNotifier />
           <main className="min-h-screen pb-20 overflow-x-hidden">
             {children}
           </main>
