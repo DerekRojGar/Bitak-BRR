@@ -1,28 +1,55 @@
+
 "use client"
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { usePuntosStore } from '@/lib/puntos-store';
 import PuntoCard from '@/components/PuntoCard';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Search, Filter, Loader2 } from 'lucide-react';
+import { Search, Filter, Loader2, AlertCircle, Timer, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Nave } from '@/lib/types';
+import { Nave, Punto } from '@/lib/types';
+import { isBefore, parseISO, startOfDay, isValid } from 'date-fns';
 
 const NAVES_FILTER: ('Todas' | Nave)[] = ['Todas', 'Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
+
+type TrafficStatus = 'All' | 'Red' | 'Yellow' | 'Green';
 
 export default function PuntosListPage() {
   const { puntos, updatePuntoStatus, deletePunto, isLoaded } = usePuntosStore();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [naveFilter, setNaveFilter] = useState<'Todas' | Nave>('Todas');
+  const [trafficFilter, setTrafficFilter] = useState<TrafficStatus>('All');
 
-  const filteredPuntos = puntos.filter(p => {
-    const matchesSearch = p.description.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
-    const matchesNave = naveFilter === 'Todas' || p.nave === naveFilter;
-    return matchesSearch && matchesStatus && matchesNave;
-  });
+  const filteredPuntos = useMemo(() => {
+    return puntos.filter(p => {
+      // Filtro de búsqueda
+      const matchesSearch = p.description.toLowerCase().includes(search.toLowerCase());
+      
+      // Filtro de estado (Tab)
+      const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
+      
+      // Filtro de Nave
+      const matchesNave = naveFilter === 'Todas' || p.nave === naveFilter;
+      
+      // Filtro de Semáforo (Alerta)
+      let trafficStatus: TrafficStatus = 'Yellow';
+      if (p.status === 'Closed') {
+        trafficStatus = 'Green';
+      } else if (p.targetClosureDate) {
+        const targetDate = startOfDay(parseISO(p.targetClosureDate));
+        const today = startOfDay(new Date());
+        if (isValid(targetDate) && isBefore(targetDate, today)) {
+          trafficStatus = 'Red';
+        }
+      }
+      
+      const matchesTraffic = trafficFilter === 'All' || trafficStatus === trafficFilter;
+
+      return matchesSearch && matchesStatus && matchesNave && matchesTraffic;
+    });
+  }, [puntos, search, statusFilter, naveFilter, trafficFilter]);
 
   if (!isLoaded) {
     return (
@@ -57,16 +84,45 @@ export default function PuntosListPage() {
           </TabsList>
         </Tabs>
         
-        <div>
-          <label htmlFor="nave-filter" className="text-xs text-muted-foreground font-medium px-1">Filtrar por Nave</label>
-          <Select value={naveFilter} onValueChange={(v) => setNaveFilter(v as any)}>
-            <SelectTrigger id="nave-filter" className="w-full bg-card shadow-sm mt-1">
-              <SelectValue placeholder="Seleccionar nave" />
-            </SelectTrigger>
-            <SelectContent>
-              {NAVES_FILTER.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}
-            </SelectContent>
-          </Select>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <label htmlFor="nave-filter" className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider px-1">Nave</label>
+            <Select value={naveFilter} onValueChange={(v) => setNaveFilter(v as any)}>
+              <SelectTrigger id="nave-filter" className="w-full bg-card shadow-sm h-9 text-xs">
+                <SelectValue placeholder="Nave" />
+              </SelectTrigger>
+              <SelectContent>
+                {NAVES_FILTER.map(n => <SelectItem key={n} value={n} className="text-xs">{n}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="traffic-filter" className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider px-1">Semáforo</label>
+            <Select value={trafficFilter} onValueChange={(v) => setTrafficFilter(v as TrafficStatus)}>
+              <SelectTrigger id="traffic-filter" className="w-full bg-card shadow-sm h-9 text-xs">
+                <SelectValue placeholder="Alerta" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All" className="text-xs">Todos</SelectItem>
+                <SelectItem value="Red" className="text-xs text-red-600 font-bold">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="w-3 h-3" /> Vencidos
+                  </div>
+                </SelectItem>
+                <SelectItem value="Yellow" className="text-xs text-yellow-600 font-bold">
+                  <div className="flex items-center gap-2">
+                    <Timer className="w-3 h-3" /> En Tiempo
+                  </div>
+                </SelectItem>
+                <SelectItem value="Green" className="text-xs text-green-600 font-bold">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3 h-3" /> Cerrados
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
@@ -74,7 +130,7 @@ export default function PuntosListPage() {
         {filteredPuntos.length === 0 ? (
           <div className="text-center py-20 bg-card rounded-2xl border border-dashed text-muted-foreground space-y-2">
             <Filter className="w-12 h-12 mx-auto opacity-20" />
-            <p>No se encontraron puntos para los filtros seleccionados.</p>
+            <p className="text-sm">No se encontraron puntos para los filtros seleccionados.</p>
           </div>
         ) : (
           filteredPuntos.map(punto => (
