@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Punto, PuntoStatus, FollowUp } from '@/lib/types';
-import { usePuntosStore } from '@/lib/puntos-store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle, UserCheck, MessageSquarePlus, MessageCircle } from 'lucide-react';
@@ -27,10 +26,10 @@ interface PuntoCardProps {
   punto: Punto;
   onStatusChange?: (id: string, status: PuntoStatus, closingComment?: string, closedBy?: string) => void;
   onDelete?: (id: string) => void;
+  onAddFollowUp?: (puntoId: string, followUpData: Omit<FollowUp, 'createdAt'>) => void;
 }
 
-export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCardProps) {
-  const { addFollowUp } = usePuntosStore();
+export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollowUp }: PuntoCardProps) {
   const [isCloseDialogOpen, setCloseDialogOpen] = useState(false);
   const [closingComment, setClosingComment] = useState('');
   const [closedBy, setClosedBy] = useState('');
@@ -55,7 +54,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
       const targetDate = startOfDay(parseISO(punto.targetClosureDate));
       const today = startOfDay(new Date());
       
-      if (isBefore(targetDate, today)) {
+      if (isValid(targetDate) && isBefore(targetDate, today)) {
         return { color: 'bg-red-500 animate-pulse', label: 'Vencido', icon: <AlertCircle className="w-3 h-3" /> };
       }
     }
@@ -86,9 +85,9 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
   };
 
   const handleAddFollowUpConfirm = () => {
-    if (!followUpComment.trim() || !followUpCreatedBy.trim()) return;
+    if (!followUpComment.trim() || !followUpCreatedBy.trim() || !onAddFollowUp) return;
 
-    addFollowUp(punto.id, {
+    onAddFollowUp(punto.id, {
       comment: followUpComment,
       createdBy: followUpCreatedBy.trim().split(' ')[0],
     });
@@ -214,27 +213,38 @@ export default function PuntoCard({ punto, onStatusChange, onDelete }: PuntoCard
             </div>
           )}
 
-          {onStatusChange && (
+          {(onStatusChange || onAddFollowUp) && (
             <div className="flex gap-2 pt-2 border-t">
-              {punto.status !== 'Open' && (
+              {onStatusChange && punto.status === 'In Progress' && (
                 <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8" onClick={() => onStatusChange(punto.id, 'Open')}>
                   Re-abrir
                 </Button>
               )}
-              {punto.status !== 'In Progress' && (
+              {onStatusChange && punto.status === 'Closed' && (
+                <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8" onClick={() => onStatusChange(punto.id, 'Open')}>
+                  Re-abrir
+                </Button>
+              )}
+              
+              {onStatusChange && punto.status === 'Open' && (
                 <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8 border-accent text-accent hover:bg-accent/10" onClick={() => onStatusChange(punto.id, 'In Progress')}>
                   En Progreso
                 </Button>
               )}
+              
               {punto.status !== 'Closed' && (
                 <>
-                  <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8" onClick={() => setFollowUpDialogOpen(true)}>
-                    <MessageSquarePlus className="h-3.5 w-3.5 mr-1" />
-                    Seguimiento
-                  </Button>
-                  <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8 border-green-600 text-green-600 hover:bg-green-50" onClick={() => setCloseDialogOpen(true)}>
-                    Cerrar Punto
-                  </Button>
+                  {onAddFollowUp && (
+                    <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8" onClick={() => setFollowUpDialogOpen(true)}>
+                      <MessageSquarePlus className="h-3.5 w-3.5 mr-1" />
+                      Seguimiento
+                    </Button>
+                  )}
+                  {onStatusChange && (
+                    <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8 border-green-600 text-green-600 hover:bg-green-50" onClick={() => setCloseDialogOpen(true)}>
+                      Cerrar Punto
+                    </Button>
+                  )}
                 </>
               )}
             </div>

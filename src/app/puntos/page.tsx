@@ -16,7 +16,7 @@ const NAVES_FILTER: ('Todas' | Nave)[] = ['Todas', 'Nave 04', 'Nave 84', 'Nave 8
 type TrafficStatus = 'All' | 'Red' | 'Yellow' | 'Green';
 
 export default function PuntosListPage() {
-  const { puntos, updatePuntoStatus, deletePunto, isLoaded } = usePuntosStore();
+  const { puntos, updatePuntoStatus, deletePunto, isLoaded, addFollowUp } = usePuntosStore();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [naveFilter, setNaveFilter] = useState<'Todas' | Nave>('Todas');
@@ -139,6 +139,7 @@ export default function PuntosListPage() {
               punto={punto} 
               onStatusChange={updatePuntoStatus}
               onDelete={deletePunto}
+              onAddFollowUp={addFollowUp}
             />
           ))
         )}

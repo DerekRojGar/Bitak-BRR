@@ -11,7 +11,7 @@ import Link from 'next/link';
 import PuntoCard from '@/components/PuntoCard';
 
 export default function HomePage() {
-  const { puntos, updatePuntoStatus, isLoaded } = usePuntosStore();
+  const { puntos, updatePuntoStatus, isLoaded, addFollowUp } = usePuntosStore();
   const [currentShift, setCurrentShift] = useState<number | null>(null);
   
   useEffect(() => {
@@ -99,6 +99,7 @@ export default function HomePage() {
                   key={punto.id} 
                   punto={punto} 
                   onStatusChange={updatePuntoStatus} 
+                  onAddFollowUp={addFollowUp}
                 />
               ))
             )}
