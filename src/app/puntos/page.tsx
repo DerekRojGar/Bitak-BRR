@@ -1,14 +1,14 @@
 
 "use client"
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { usePuntosStore } from '@/lib/puntos-store';
 import PuntoCard from '@/components/PuntoCard';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Search, Filter, Loader2, AlertCircle, Timer, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Nave, Punto } from '@/lib/types';
+import { Nave } from '@/lib/types';
 import { isBefore, parseISO, startOfDay, isValid } from 'date-fns';
 
 const NAVES_FILTER: ('Todas' | Nave)[] = ['Todas', 'Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
@@ -21,6 +21,11 @@ export default function PuntosListPage() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [naveFilter, setNaveFilter] = useState<'Todas' | Nave>('Todas');
   const [trafficFilter, setTrafficFilter] = useState<TrafficStatus>('All');
+  const [today, setToday] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setToday(startOfDay(new Date()));
+  }, []);
 
   const filteredPuntos = useMemo(() => {
     return puntos.filter(p => {
@@ -37,9 +42,8 @@ export default function PuntosListPage() {
       let trafficStatus: TrafficStatus = 'Yellow';
       if (p.status === 'Closed') {
         trafficStatus = 'Green';
-      } else if (p.targetClosureDate) {
+      } else if (p.targetClosureDate && today) {
         const targetDate = startOfDay(parseISO(p.targetClosureDate));
-        const today = startOfDay(new Date());
         if (isValid(targetDate) && isBefore(targetDate, today)) {
           trafficStatus = 'Red';
         }
@@ -49,9 +53,9 @@ export default function PuntosListPage() {
 
       return matchesSearch && matchesStatus && matchesNave && matchesTraffic;
     });
-  }, [puntos, search, statusFilter, naveFilter, trafficFilter]);
+  }, [puntos, search, statusFilter, naveFilter, trafficFilter, today]);
 
-  if (!isLoaded) {
+  if (!isLoaded || !today) {
     return (
       <div className="h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />

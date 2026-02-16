@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Punto, PuntoStatus, FollowUp } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +33,7 @@ interface PuntoCardProps {
 
 export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollowUp }: PuntoCardProps) {
   const { isAdmin } = useAdmin();
+  const [isMounted, setIsMounted] = useState(false);
   const [isCloseDialogOpen, setCloseDialogOpen] = useState(false);
   const [closingComment, setClosingComment] = useState('');
   const [closedBy, setClosedBy] = useState('');
@@ -43,6 +45,9 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
   const [followUpComment, setFollowUpComment] = useState('');
   const [followUpCreatedBy, setFollowUpCreatedBy] = useState('');
 
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const statusColors = {
     'Open': 'bg-blue-100 text-blue-700 border-blue-200',
@@ -56,6 +61,11 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
       return { color: 'bg-green-500', label: 'Cerrado', icon: <CheckCircle2 className="w-3 h-3" /> };
     }
     
+    // Evitar cálculos de tiempo en el servidor para prevenir hidratación incorrecta
+    if (!isMounted) {
+      return { color: 'bg-slate-200', label: 'Cargando...', icon: <Clock className="w-3 h-3" /> };
+    }
+
     if (punto.targetClosureDate) {
       const targetDate = startOfDay(parseISO(punto.targetClosureDate));
       const today = startOfDay(new Date());
@@ -117,7 +127,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
 
   return (
     <>
-      <Card className="overflow-hidden border-l-4 shadow-sm relative" style={{ borderLeftColor: trafficLight.color === 'bg-red-500 animate-pulse' ? '#ef4444' : trafficLight.color === 'bg-yellow-400' ? '#facc15' : '#22c55e' }}>
+      <Card className="overflow-hidden border-l-4 shadow-sm relative" style={{ borderLeftColor: trafficLight.color.includes('bg-red-500') ? '#ef4444' : trafficLight.color.includes('bg-yellow-400') ? '#facc15' : trafficLight.color.includes('bg-green-500') ? '#22c55e' : '#cbd5e1' }}>
         <CardHeader className="pb-2">
           <div className="flex justify-between items-start">
             <div className="flex items-center gap-2">
@@ -183,7 +193,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
               </div>
               <p className={cn(
                 "text-foreground",
-                trafficLight.label === 'Vencido' && "text-red-600"
+                isMounted && trafficLight.label === 'Vencido' && "text-red-600"
               )}>
                 {safeFormatDate(punto.targetClosureDate, 'dd MMM yyyy')}
               </p>
