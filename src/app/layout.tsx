@@ -9,7 +9,7 @@ import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 import { AdminProvider } from '@/context/AdminProvider';
 
 export const metadata: Metadata = {
-  title: 'PuntoFijo - Control de Minutas',
+  title: 'Bitácora Brr - Control de Minutas',
   description: 'Control de puntos de seguimiento y reportes de turno.',
 };
 
