@@ -6,18 +6,28 @@ import { usePuntosStore } from '@/lib/puntos-store';
 import { getCurrentShift, formatShiftLabel } from '@/lib/shift-utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, ListTodo, ClipboardList, Clock, ArrowRight, UserCircle, Zap } from 'lucide-react';
+import { Plus, ListTodo, ClipboardList, Clock, ArrowRight, UserCircle, Zap, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import PuntoCard from '@/components/PuntoCard';
 
 export default function HomePage() {
   const { puntos, updatePuntoStatus, isLoaded, addFollowUp } = usePuntosStore();
   const [currentShift, setCurrentShift] = useState<number | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
   
   useEffect(() => {
+    setIsMounted(true);
     setCurrentShift(getCurrentShift());
   }, []);
   
+  if (!isMounted) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   const openPuntos = puntos.filter(p => p.status !== 'Closed').slice(0, 3);
 
   return (
@@ -38,7 +48,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="bg-green-500 text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-1">
-            <Zap className="w-3 h-3" /> Offline
+            <Zap className="w-3 h-3" /> Online
           </div>
         </div>
 

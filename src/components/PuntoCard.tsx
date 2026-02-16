@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Punto, PuntoStatus, FollowUp } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -56,16 +56,15 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
     'Pending Approval': 'bg-yellow-100 text-yellow-700 border-yellow-200',
   };
 
-  const getTrafficLight = () => {
-    if (punto.status === 'Closed') {
-      return { color: 'bg-green-500', label: 'Cerrado', icon: <CheckCircle2 className="w-3 h-3" /> };
-    }
-    
-    // Evitar cálculos de tiempo en el servidor para prevenir hidratación incorrecta
+  const trafficLight = useMemo(() => {
     if (!isMounted) {
       return { color: 'bg-slate-200', label: 'Cargando...', icon: <Clock className="w-3 h-3" /> };
     }
 
+    if (punto.status === 'Closed') {
+      return { color: 'bg-green-500', label: 'Cerrado', icon: <CheckCircle2 className="w-3 h-3" /> };
+    }
+    
     if (punto.targetClosureDate) {
       const targetDate = startOfDay(parseISO(punto.targetClosureDate));
       const today = startOfDay(new Date());
@@ -80,9 +79,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
     }
 
     return { color: 'bg-yellow-400', label: 'En Tiempo', icon: <Timer className="w-3 h-3" /> };
-  };
-
-  const trafficLight = getTrafficLight();
+  }, [punto.status, punto.targetClosureDate, isMounted]);
 
   const safeFormatDate = (dateStr: string | undefined, formatStr: string) => {
     if (!dateStr) return 'No registrada';
