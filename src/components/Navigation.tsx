@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, ListTodo, ClipboardList, PlusCircle } from 'lucide-react';
+import { LayoutDashboard, ListTodo, ClipboardList, PlusCircle, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAdmin } from '@/context/AdminProvider';
 
 const navItems = [
   { label: 'Dashboard', href: '/', icon: LayoutDashboard },
@@ -12,12 +13,20 @@ const navItems = [
   { label: 'Reporte', href: '/report', icon: ClipboardList },
 ];
 
+const adminNavItem = { label: 'Admin', href: '/admin', icon: Lock };
+
 export default function Navigation() {
   const pathname = usePathname();
+  const { isAdmin } = useAdmin();
+
+  const allNavItems = [...navItems, adminNavItem];
+
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t h-16 flex items-center justify-around px-4 shadow-lg md:max-w-md md:mx-auto md:rounded-t-2xl">
-      {navItems.map((item) => {
+      {allNavItems.map((item) => {
+        if (item.href === '/admin' && isAdmin) return null; // Don't show admin login button if already admin
+
         const Icon = item.icon;
         const isActive = pathname === item.href;
         return (

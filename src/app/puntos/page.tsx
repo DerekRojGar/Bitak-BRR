@@ -76,10 +76,11 @@ export default function PuntosListPage() {
 
       <div className="space-y-4">
         <Tabs defaultValue="All" onValueChange={setStatusFilter} className="w-full">
-          <TabsList className="grid w-full grid-cols-4 h-11 bg-card border shadow-sm rounded-xl">
+          <TabsList className="grid w-full grid-cols-5 h-11 bg-card border shadow-sm rounded-xl">
             <TabsTrigger value="All" className="text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Todos</TabsTrigger>
             <TabsTrigger value="Open" className="text-xs data-[state=active]:bg-blue-600 data-[state=active]:text-white">Abiertos</TabsTrigger>
             <TabsTrigger value="In Progress" className="text-xs data-[state=active]:bg-accent data-[state=active]:text-white">En Progreso</TabsTrigger>
+            <TabsTrigger value="Pending Approval" className="text-xs data-[state=active]:bg-yellow-500 data-[state=active]:text-white">Por Aprobar</TabsTrigger>
             <TabsTrigger value="Closed" className="text-xs data-[state=active]:bg-green-600 data-[state=active]:text-white">Cerrados</TabsTrigger>
           </TabsList>
         </Tabs>

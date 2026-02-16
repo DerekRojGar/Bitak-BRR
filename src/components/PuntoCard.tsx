@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Punto, PuntoStatus, FollowUp } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle, UserCheck, MessageSquarePlus, MessageCircle } from 'lucide-react';
+import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle, UserCheck, MessageSquarePlus, MessageCircle, ShieldCheck } from 'lucide-react';
 import { format, parseISO, isValid, isBefore, startOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
@@ -21,18 +21,23 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
+import { useAdmin } from '@/context/AdminProvider';
 
 interface PuntoCardProps {
   punto: Punto;
-  onStatusChange?: (id: string, status: PuntoStatus, closingComment?: string, closedBy?: string) => void;
+  onStatusChange?: (id: string, status: PuntoStatus, closingComment?: string, closedBy?: string, approvedBy?: string) => void;
   onDelete?: (id: string) => void;
   onAddFollowUp?: (puntoId: string, followUpData: Omit<FollowUp, 'createdAt'>) => void;
 }
 
 export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollowUp }: PuntoCardProps) {
+  const { isAdmin } = useAdmin();
   const [isCloseDialogOpen, setCloseDialogOpen] = useState(false);
   const [closingComment, setClosingComment] = useState('');
   const [closedBy, setClosedBy] = useState('');
+
+  const [isApproveDialogOpen, setApproveDialogOpen] = useState(false);
+  const [approverName, setApproverName] = useState('');
 
   const [isFollowUpDialogOpen, setFollowUpDialogOpen] = useState(false);
   const [followUpComment, setFollowUpComment] = useState('');
@@ -43,6 +48,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
     'Open': 'bg-blue-100 text-blue-700 border-blue-200',
     'In Progress': 'bg-orange-100 text-orange-700 border-orange-200',
     'Closed': 'bg-green-100 text-green-700 border-green-200',
+    'Pending Approval': 'bg-yellow-100 text-yellow-700 border-yellow-200',
   };
 
   const getTrafficLight = () => {
@@ -59,6 +65,10 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
       }
     }
     
+    if (punto.status === 'Pending Approval') {
+      return { color: 'bg-yellow-400', label: 'Por Aprobar', icon: <Timer className="w-3 h-3" /> };
+    }
+
     return { color: 'bg-yellow-400', label: 'En Tiempo', icon: <Timer className="w-3 h-3" /> };
   };
 
@@ -75,13 +85,21 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
     }
   };
   
-  const handleCloseConfirm = () => {
+  const handleRequestCloseConfirm = () => {
     if (onStatusChange) {
-      onStatusChange(punto.id, 'Closed', closingComment, closedBy.trim().split(' ')[0]);
+      onStatusChange(punto.id, 'Pending Approval', closingComment, closedBy.trim().split(' ')[0]);
     }
     setClosingComment('');
     setClosedBy('');
     setCloseDialogOpen(false);
+  };
+
+  const handleApproveConfirm = () => {
+    if (onStatusChange && isAdmin) {
+      onStatusChange(punto.id, 'Closed', punto.closingComment, punto.closedBy, approverName.trim().split(' ')[0] || 'Benigno');
+    }
+    setApproverName('');
+    setApproveDialogOpen(false);
   };
 
   const handleAddFollowUpConfirm = () => {
@@ -107,6 +125,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
                 {punto.status === 'Open' && <CircleDashed className="w-3 h-3 mr-1" />}
                 {punto.status === 'In Progress' && <Timer className="w-3 h-3 mr-1" />}
                 {punto.status === 'Closed' && <CheckCircle2 className="w-3 h-3 mr-1" />}
+                {punto.status === 'Pending Approval' && <ShieldCheck className="w-3 h-3 mr-1" />}
                 {punto.status}
               </Badge>
               <div className={cn(
@@ -196,6 +215,12 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
                 <span className="font-bold">Cerrado por:</span>
                 <span className="font-semibold">{punto.closedBy}</span>
               </div>
+               {punto.approvedBy && (
+                 <div className="flex justify-between items-center text-green-700">
+                    <span className="font-bold">Aprobado por:</span>
+                    <span className="font-semibold">{punto.approvedBy}</span>
+                </div>
+              )}
               <div className="flex justify-between items-center text-green-600 text-[10px]">
                 <span>Fecha:</span>
                 <span>{safeFormatDate(punto.closedAt, 'dd MMM yyyy HH:mm')}</span>
@@ -203,7 +228,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
             </div>
           )}
           
-          {punto.status === 'Closed' && punto.closingComment && (
+          {(punto.status === 'Closed' || punto.status === 'Pending Approval') && punto.closingComment && (
             <div className="pt-3 border-t bg-slate-50 p-3 rounded-lg">
               <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground mb-1">
                  <MessageSquareText className="h-4 w-4" />
@@ -215,7 +240,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
 
           {(onStatusChange || onAddFollowUp) && (
             <div className="flex gap-2 pt-2 border-t">
-              {onStatusChange && punto.status === 'In Progress' && (
+              {onStatusChange && (punto.status === 'In Progress' || punto.status === 'Pending Approval') && (
                 <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8" onClick={() => onStatusChange(punto.id, 'Open')}>
                   Re-abrir
                 </Button>
@@ -232,7 +257,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
                 </Button>
               )}
               
-              {punto.status !== 'Closed' && (
+              {punto.status !== 'Closed' && punto.status !== 'Pending Approval' && (
                 <>
                   {onAddFollowUp && (
                     <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8" onClick={() => setFollowUpDialogOpen(true)}>
@@ -242,10 +267,15 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
                   )}
                   {onStatusChange && (
                     <Button variant="outline" size="sm" className="flex-1 text-[10px] h-8 border-green-600 text-green-600 hover:bg-green-50" onClick={() => setCloseDialogOpen(true)}>
-                      Cerrar Punto
+                      Solicitar Cierre
                     </Button>
                   )}
                 </>
+              )}
+               {isAdmin && punto.status === 'Pending Approval' && onStatusChange && (
+                  <Button variant="default" size="sm" className="flex-1 text-[10px] h-8 bg-green-600 hover:bg-green-700" onClick={() => setApproveDialogOpen(true)}>
+                      Aprobar Cierre
+                  </Button>
               )}
             </div>
           )}
@@ -255,9 +285,9 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
       <Dialog open={isCloseDialogOpen} onOpenChange={setCloseDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Finalizar Punto de Seguimiento</DialogTitle>
+            <DialogTitle>Solicitar Cierre de Punto</DialogTitle>
             <DialogDescription>
-              Documenta quién cierra el punto y los detalles de la resolución.
+              Documenta quién solicita el cierre y los detalles de la resolución. Un administrador deberá aprobarlo.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -289,16 +319,56 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
             </DialogClose>
             <Button 
               type="submit"
-              onClick={handleCloseConfirm}
+              onClick={handleRequestCloseConfirm}
               disabled={!closingComment.trim() || !closedBy.trim()}
-              className="bg-green-600 hover:bg-green-700"
+              className="bg-yellow-500 hover:bg-yellow-600 text-white"
             >
-              Confirmar Cierre
+              Solicitar Cierre
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       
+      <Dialog open={isApproveDialogOpen} onOpenChange={setApproveDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Aprobar Cierre de Punto</DialogTitle>
+            <DialogDescription>
+              Confirma que el punto ha sido resuelto y aprueba su cierre.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+              <div className="grid w-full gap-2">
+                  <Label htmlFor="approverName" className="font-bold text-xs uppercase text-muted-foreground">Tu Nombre (Admin)</Label>
+                  <Input
+                      id="approverName"
+                      placeholder="Ej: Benigno"
+                      value={approverName}
+                      onChange={(e) => setApproverName(e.target.value)}
+                      required
+                  />
+              </div>
+              <div className="text-sm space-y-1 bg-muted/50 p-3 rounded-lg">
+                  <p><span className="font-bold text-muted-foreground">Solicitado por:</span> {punto.closedBy}</p>
+                  <p><span className="font-bold text-muted-foreground">Comentario:</span> "{punto.closingComment}"</p>
+              </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline">Cancelar</Button>
+            </DialogClose>
+            <Button 
+              type="submit"
+              onClick={handleApproveConfirm}
+              disabled={!approverName.trim()}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              Aprobar y Cerrar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={isFollowUpDialogOpen} onOpenChange={setFollowUpDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>

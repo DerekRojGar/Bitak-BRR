@@ -20,7 +20,7 @@ export function usePuntosStore() {
 
   const { data: puntos, isLoading } = useCollection<Punto>(puntosQuery);
 
-  const addPunto = (puntoData: Omit<Punto, 'id' | 'createdAt' | 'updatedAt' | 'closedAt' | 'closingComment' | 'closedBy' | 'followUps'>) => {
+  const addPunto = (puntoData: Omit<Punto, 'id' | 'createdAt' | 'updatedAt' | 'closedAt' | 'closingComment' | 'closedBy' | 'followUps' | 'approvedBy'>) => {
     if (!firestore || !user) return;
     
     const colRef = collection(firestore, 'users', user.uid, 'puntos_seguimiento');
@@ -43,7 +43,7 @@ export function usePuntosStore() {
     });
   };
 
-  const updatePuntoStatus = (id: string, status: PuntoStatus, closingComment?: string, closedBy?: string) => {
+  const updatePuntoStatus = (id: string, status: PuntoStatus, closingComment?: string, closedBy?: string, approvedBy?: string) => {
     if (!firestore || !user) return;
     const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', id);
     
@@ -60,10 +60,23 @@ export function usePuntosStore() {
       if (closedBy && closedBy.trim()) {
         updateData.closedBy = closedBy;
       }
+      if (approvedBy && approvedBy.trim()) {
+        updateData.approvedBy = approvedBy;
+      }
+    } else if (status === 'Pending Approval') {
+      if (closingComment && closingComment.trim()) {
+        updateData.closingComment = closingComment;
+      }
+      if (closedBy && closedBy.trim()) {
+        updateData.closedBy = closedBy;
+      }
+      updateData.closedAt = null;
+      updateData.approvedBy = null;
     } else {
       updateData.closedAt = null;
       updateData.closingComment = null;
       updateData.closedBy = null;
+      updateData.approvedBy = null;
     }
     
     updateDocumentNonBlocking(docRef, updateData);

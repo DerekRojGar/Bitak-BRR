@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { AuthInitializer } from '@/components/AuthInitializer';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+import { AdminProvider } from '@/context/AdminProvider';
 
 export const metadata: Metadata = {
   title: 'PuntoFijo - Control de Minutas',
@@ -26,15 +27,17 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
       </head>
       <body className="font-body antialiased selection:bg-primary/20 bg-background text-foreground">
-        <FirebaseClientProvider>
-          <FirebaseErrorListener />
-          <AuthInitializer />
-          <main className="min-h-screen pb-20 overflow-x-hidden">
-            {children}
-          </main>
-          <Navigation />
-          <Toaster />
-        </FirebaseClientProvider>
+        <AdminProvider>
+          <FirebaseClientProvider>
+            <FirebaseErrorListener />
+            <AuthInitializer />
+            <main className="min-h-screen pb-20 overflow-x-hidden">
+              {children}
+            </main>
+            <Navigation />
+            <Toaster />
+          </FirebaseClientProvider>
+        </AdminProvider>
       </body>
     </html>
   );

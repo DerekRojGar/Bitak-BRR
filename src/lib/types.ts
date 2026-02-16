@@ -1,4 +1,4 @@
-export type PuntoStatus = 'Open' | 'In Progress' | 'Closed';
+export type PuntoStatus = 'Open' | 'In Progress' | 'Closed' | 'Pending Approval';
 
 export type Shift = 1 | 2 | 3;
 
@@ -42,4 +42,5 @@ export interface Punto {
   closedBy?: string; // Solo nombre
   closingComment?: string;
   followUps?: FollowUp[];
+  approvedBy?: string;
 }
