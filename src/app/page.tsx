@@ -43,7 +43,7 @@ export default function HomePage() {
               <UserCircle className="text-white w-6 h-6" />
             </div>
             <div>
-              <p className="text-white/70 text-xs font-medium">Hola, Supervisor</p>
+              <p className="text-white/70 text-xs font-medium">Suministros Sese</p>
               <h1 className="text-white text-xl font-bold font-headline">Bitacora BR</h1>
             </div>
           </div>
