@@ -1,5 +1,7 @@
+
 "use client"
 
+import { useState, useEffect } from 'react';
 import { usePuntosStore } from '@/lib/puntos-store';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -7,11 +9,24 @@ import { Button } from '@/components/ui/button';
 import { format, isToday, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
-import { ClipboardCheck, TrendingUp, AlertCircle, CheckCircle2, Download, FileSpreadsheet } from 'lucide-react';
+import { ClipboardCheck, TrendingUp, AlertCircle, CheckCircle2, Download, FileSpreadsheet, Loader2 } from 'lucide-react';
 import { exportPuntosToCSV } from '@/lib/export-utils';
 
 export default function ReportPage() {
   const { puntos, isLoaded } = usePuntosStore();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  if (!isMounted || !isLoaded) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   const todayPuntos = puntos.filter(p => p.createdAt && isToday(parseISO(p.createdAt)));
   
@@ -36,7 +51,7 @@ export default function ReportPage() {
   };
 
   return (
-    <div className="p-4 pb-24 space-y-6 md:max-w-md md:mx-auto">
+    <div className="p-4 pb-24 space-y-6 md:max-w-md md:mx-auto animate-in fade-in duration-500">
       <header className="flex justify-between items-start">
         <div>
           <h1 className="text-2xl font-bold text-primary font-headline">Reporte Diario</h1>
@@ -49,7 +64,7 @@ export default function ReportPage() {
           size="sm" 
           onClick={handleExport}
           className="h-10 gap-2 border-green-600 text-green-600 hover:bg-green-50 shadow-sm"
-          disabled={!isLoaded || puntos.length === 0}
+          disabled={puntos.length === 0}
         >
           <FileSpreadsheet className="h-4 w-4" />
           Excel
@@ -57,27 +72,29 @@ export default function ReportPage() {
       </header>
 
       <div className="grid grid-cols-2 gap-4">
-        <Card className="bg-primary text-primary-foreground shadow-md">
-          <CardContent className="pt-6">
+        <Card className="bg-primary text-primary-foreground shadow-md border-none overflow-hidden relative">
+          <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />
+          <CardContent className="pt-6 relative z-10">
             <div className="flex flex-col items-center text-center space-y-1">
               <span className="text-3xl font-bold">{todayPuntos.length}</span>
-              <span className="text-[10px] uppercase tracking-tighter opacity-80">Puntos Hoy</span>
+              <span className="text-[10px] uppercase tracking-tighter opacity-80 font-bold">Puntos Hoy</span>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-accent text-accent-foreground shadow-md">
-          <CardContent className="pt-6">
+        <Card className="bg-accent text-accent-foreground shadow-md border-none overflow-hidden relative">
+          <div className="absolute bottom-0 left-0 w-12 h-12 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2" />
+          <CardContent className="pt-6 relative z-10">
             <div className="flex flex-col items-center text-center space-y-1">
               <span className="text-3xl font-bold">{completionRate}%</span>
-              <span className="text-[10px] uppercase tracking-tighter opacity-80">Eficiencia</span>
+              <span className="text-[10px] uppercase tracking-tighter opacity-80 font-bold">Eficiencia</span>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="shadow-sm">
+      <Card className="shadow-sm border-none ring-1 ring-border">
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg flex items-center gap-2">
+          <CardTitle className="text-lg flex items-center gap-2 font-headline">
             <TrendingUp className="h-5 w-5 text-primary" />
             Estado General
           </CardTitle>
@@ -115,11 +132,11 @@ export default function ReportPage() {
 
       <div className="space-y-4">
         <h2 className="text-lg font-bold font-headline">Resumen Operativo</h2>
-        <Card className="shadow-sm">
+        <Card className="shadow-sm border-none ring-1 ring-border">
           <CardContent className="pt-6 space-y-6">
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="flex items-center gap-2"><AlertCircle className="h-4 w-4 text-blue-600" /> Abiertos</span>
+                <span className="flex items-center gap-2 font-medium"><AlertCircle className="h-4 w-4 text-blue-600" /> Abiertos</span>
                 <span className="font-bold">{statusCounts.Open}</span>
               </div>
               <Progress value={(statusCounts.Open / puntos.length) * 100 || 0} className="h-2 bg-blue-100" />
@@ -127,7 +144,7 @@ export default function ReportPage() {
 
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="flex items-center gap-2"><TrendingUp className="h-4 w-4 text-accent" /> En Progreso</span>
+                <span className="flex items-center gap-2 font-medium"><TrendingUp className="h-4 w-4 text-accent" /> En Progreso</span>
                 <span className="font-bold">{statusCounts['In Progress']}</span>
               </div>
               <Progress value={(statusCounts['In Progress'] / puntos.length) * 100 || 0} className="h-2 bg-orange-100" />
@@ -135,7 +152,7 @@ export default function ReportPage() {
 
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-green-600" /> Cerrados</span>
+                <span className="flex items-center gap-2 font-medium"><CheckCircle2 className="h-4 w-4 text-green-600" /> Cerrados</span>
                 <span className="font-bold">{statusCounts.Closed}</span>
               </div>
               <Progress value={(statusCounts.Closed / puntos.length) * 100 || 0} className="h-2 bg-green-100" />
@@ -144,13 +161,13 @@ export default function ReportPage() {
         </Card>
       </div>
 
-      <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 flex gap-4 items-center">
+      <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 flex gap-4 items-center shadow-sm">
         <div className="h-10 w-10 bg-primary/10 text-primary rounded-full flex items-center justify-center shrink-0">
           <ClipboardCheck className="h-6 w-6" />
         </div>
         <div className="space-y-1">
           <p className="text-sm font-bold text-primary">Conclusión del Día</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground leading-tight">
             {completionRate > 70 
               ? "Excelente rendimiento. Los puntos se están cerrando eficientemente." 
               : "Se recomienda priorizar los puntos en progreso para evitar cuellos de botella."}
