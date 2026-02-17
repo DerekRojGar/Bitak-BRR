@@ -44,7 +44,7 @@ export default function HomePage() {
             </div>
             <div>
               <p className="text-white/70 text-xs font-medium">Hola, Supervisor</p>
-              <h1 className="text-white text-xl font-bold font-headline">Bitácora Brr</h1>
+              <h1 className="text-white text-xl font-bold font-headline">Bitacora BR</h1>
             </div>
           </div>
           <div className="bg-green-500 text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-1">
