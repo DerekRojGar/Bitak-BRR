@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { usePuntosStore } from '@/lib/puntos-store';
 import { getCurrentShift, formatShiftLabel } from '@/lib/shift-utils';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,20 @@ export default function HomePage() {
     setIsMounted(true);
     setCurrentShift(getCurrentShift());
   }, []);
+
+  const openPuntos = useMemo(() => {
+    if (!isMounted) return [];
+    return puntos.filter(p => p.status !== 'Closed').slice(0, 3);
+  }, [puntos, isMounted]);
+
+  const stats = useMemo(() => {
+    if (!isMounted) return { open: 0, progress: 0, closed: 0 };
+    return {
+      open: puntos.filter(p => p.status === 'Open').length,
+      progress: puntos.filter(p => p.status === 'In Progress').length,
+      closed: puntos.filter(p => p.status === 'Closed').length,
+    };
+  }, [puntos, isMounted]);
   
   if (!isMounted) {
     return (
@@ -27,8 +41,6 @@ export default function HomePage() {
       </div>
     );
   }
-
-  const openPuntos = puntos.filter(p => p.status !== 'Closed').slice(0, 3);
 
   return (
     <div className="min-h-screen bg-background pb-24 md:max-w-md md:mx-auto">
@@ -48,7 +60,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="bg-green-500 text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-1">
-            <Zap className="w-3 h-3" /> Online
+            < Zap className="w-3 h-3" /> Online
           </div>
         </div>
 
@@ -121,15 +133,15 @@ export default function HomePage() {
           <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground text-center">Resumen del Estado</h2>
           <div className="grid grid-cols-3 divide-x text-center">
             <div>
-              <p className="text-2xl font-bold text-primary">{puntos.filter(p => p.status === 'Open').length}</p>
+              <p className="text-2xl font-bold text-primary">{stats.open}</p>
               <p className="text-[10px] text-muted-foreground font-bold">ABIERTOS</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-accent">{puntos.filter(p => p.status === 'In Progress').length}</p>
+              <p className="text-2xl font-bold text-accent">{stats.progress}</p>
               <p className="text-[10px] text-muted-foreground font-bold">PROGRESO</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-green-600">{puntos.filter(p => p.status === 'Closed').length}</p>
+              <p className="text-2xl font-bold text-green-600">{stats.closed}</p>
               <p className="text-[10px] text-muted-foreground font-bold">CERRADOS</p>
             </div>
           </div>

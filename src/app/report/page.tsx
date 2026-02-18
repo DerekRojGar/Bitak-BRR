@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { usePuntosStore } from '@/lib/puntos-store';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -20,6 +20,35 @@ export default function ReportPage() {
     setIsMounted(true);
   }, []);
 
+  const stats = useMemo(() => {
+    if (!isMounted || !isLoaded) return { 
+      todayCount: 0, 
+      statusCounts: { Open: 0, 'In Progress': 0, Closed: 0 }, 
+      chartData: [], 
+      completionRate: 0 
+    };
+
+    const todayPuntos = puntos.filter(p => p.createdAt && isToday(parseISO(p.createdAt)));
+    
+    const statusCounts = {
+      Open: puntos.filter(p => p.status === 'Open').length,
+      'In Progress': puntos.filter(p => p.status === 'In Progress').length,
+      Closed: puntos.filter(p => p.status === 'Closed').length,
+    };
+
+    const chartData = [
+      { name: 'Abiertos', value: statusCounts.Open, color: '#3F51B5' },
+      { name: 'En Progreso', value: statusCounts['In Progress'], color: '#FF9800' },
+      { name: 'Cerrados', value: statusCounts.Closed, color: '#4CAF50' },
+    ].filter(d => d.value > 0);
+
+    const completionRate = puntos.length > 0 
+      ? Math.round((statusCounts.Closed / puntos.length) * 100) 
+      : 0;
+
+    return { todayCount: todayPuntos.length, statusCounts, chartData, completionRate };
+  }, [puntos, isMounted, isLoaded]);
+
   if (!isMounted || !isLoaded) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -27,24 +56,6 @@ export default function ReportPage() {
       </div>
     );
   }
-
-  const todayPuntos = puntos.filter(p => p.createdAt && isToday(parseISO(p.createdAt)));
-  
-  const statusCounts = {
-    Open: puntos.filter(p => p.status === 'Open').length,
-    'In Progress': puntos.filter(p => p.status === 'In Progress').length,
-    Closed: puntos.filter(p => p.status === 'Closed').length,
-  };
-
-  const chartData = [
-    { name: 'Abiertos', value: statusCounts.Open, color: '#3F51B5' },
-    { name: 'En Progreso', value: statusCounts['In Progress'], color: '#FF9800' },
-    { name: 'Cerrados', value: statusCounts.Closed, color: '#4CAF50' },
-  ].filter(d => d.value > 0);
-
-  const completionRate = puntos.length > 0 
-    ? Math.round((statusCounts.Closed / puntos.length) * 100) 
-    : 0;
 
   const handleExport = () => {
     exportPuntosToCSV(puntos);
@@ -76,7 +87,7 @@ export default function ReportPage() {
           <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />
           <CardContent className="pt-6 relative z-10">
             <div className="flex flex-col items-center text-center space-y-1">
-              <span className="text-3xl font-bold">{todayPuntos.length}</span>
+              <span className="text-3xl font-bold">{stats.todayCount}</span>
               <span className="text-[10px] uppercase tracking-tighter opacity-80 font-bold">Puntos Hoy</span>
             </div>
           </CardContent>
@@ -85,7 +96,7 @@ export default function ReportPage() {
           <div className="absolute bottom-0 left-0 w-12 h-12 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2" />
           <CardContent className="pt-6 relative z-10">
             <div className="flex flex-col items-center text-center space-y-1">
-              <span className="text-3xl font-bold">{completionRate}%</span>
+              <span className="text-3xl font-bold">{stats.completionRate}%</span>
               <span className="text-[10px] uppercase tracking-tighter opacity-80 font-bold">Eficiencia</span>
             </div>
           </CardContent>
@@ -105,7 +116,7 @@ export default function ReportPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={chartData}
+                    data={stats.chartData}
                     cx="50%"
                     cy="50%"
                     innerRadius={60}
@@ -113,7 +124,7 @@ export default function ReportPage() {
                     paddingAngle={5}
                     dataKey="value"
                   >
-                    {chartData.map((entry, index) => (
+                    {stats.chartData.map((entry: any, index: number) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
@@ -137,25 +148,25 @@ export default function ReportPage() {
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="flex items-center gap-2 font-medium"><AlertCircle className="h-4 w-4 text-blue-600" /> Abiertos</span>
-                <span className="font-bold">{statusCounts.Open}</span>
+                <span className="font-bold">{stats.statusCounts.Open}</span>
               </div>
-              <Progress value={(statusCounts.Open / puntos.length) * 100 || 0} className="h-2 bg-blue-100" />
+              <Progress value={(stats.statusCounts.Open / puntos.length) * 100 || 0} className="h-2 bg-blue-100" />
             </div>
 
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="flex items-center gap-2 font-medium"><TrendingUp className="h-4 w-4 text-accent" /> En Progreso</span>
-                <span className="font-bold">{statusCounts['In Progress']}</span>
+                <span className="font-bold">{stats.statusCounts['In Progress']}</span>
               </div>
-              <Progress value={(statusCounts['In Progress'] / puntos.length) * 100 || 0} className="h-2 bg-orange-100" />
+              <Progress value={(stats.statusCounts['In Progress'] / puntos.length) * 100 || 0} className="h-2 bg-orange-100" />
             </div>
 
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="flex items-center gap-2 font-medium"><CheckCircle2 className="h-4 w-4 text-green-600" /> Cerrados</span>
-                <span className="font-bold">{statusCounts.Closed}</span>
+                <span className="font-bold">{stats.statusCounts.Closed}</span>
               </div>
-              <Progress value={(statusCounts.Closed / puntos.length) * 100 || 0} className="h-2 bg-green-100" />
+              <Progress value={(stats.statusCounts.Closed / puntos.length) * 100 || 0} className="h-2 bg-green-100" />
             </div>
           </CardContent>
         </Card>
@@ -168,7 +179,7 @@ export default function ReportPage() {
         <div className="space-y-1">
           <p className="text-sm font-bold text-primary">Conclusión del Día</p>
           <p className="text-xs text-muted-foreground leading-tight">
-            {completionRate > 70 
+            {stats.completionRate > 70 
               ? "Excelente rendimiento. Los puntos se están cerrando eficientemente." 
               : "Se recomienda priorizar los puntos en progreso para evitar cuellos de botella."}
           </p>
