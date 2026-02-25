@@ -28,6 +28,7 @@ export default function ReportPage() {
       completionRate: 0 
     };
 
+    // isToday solo se ejecuta en el cliente gracias a isMounted
     const todayPuntos = puntos.filter(p => p.createdAt && isToday(parseISO(p.createdAt)));
     
     const statusCounts = {

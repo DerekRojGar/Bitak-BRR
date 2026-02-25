@@ -16,8 +16,10 @@ export default function HomePage() {
   const [isMounted, setIsMounted] = useState(false);
   
   useEffect(() => {
+    // Realizar todos los cálculos de tiempo en el cliente
+    const shift = getCurrentShift();
+    setCurrentShift(shift);
     setIsMounted(true);
-    setCurrentShift(getCurrentShift());
   }, []);
 
   const openPuntos = useMemo(() => {
@@ -34,6 +36,7 @@ export default function HomePage() {
     };
   }, [puntos, isMounted]);
   
+  // Evitar cualquier renderizado dinámico en el servidor para prevenir errores de hidratación
   if (!isMounted) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">

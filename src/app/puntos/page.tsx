@@ -25,8 +25,9 @@ export default function PuntosListPage() {
   const [today, setToday] = useState<Date | null>(null);
 
   useEffect(() => {
-    setIsMounted(true);
+    // Definir la fecha actual solo en el cliente
     setToday(startOfDay(new Date()));
+    setIsMounted(true);
   }, []);
 
   const filteredPuntos = useMemo(() => {
