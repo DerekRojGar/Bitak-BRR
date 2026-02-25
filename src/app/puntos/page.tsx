@@ -21,13 +21,17 @@ export default function PuntosListPage() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [naveFilter, setNaveFilter] = useState<'Todas' | Nave>('Todas');
   const [trafficFilter, setTrafficFilter] = useState<TrafficStatus>('All');
+  const [isMounted, setIsMounted] = useState(false);
   const [today, setToday] = useState<Date | null>(null);
 
   useEffect(() => {
+    setIsMounted(true);
     setToday(startOfDay(new Date()));
   }, []);
 
   const filteredPuntos = useMemo(() => {
+    if (!isMounted || !today) return [];
+    
     return puntos.filter(p => {
       // Filtro de búsqueda
       const matchesSearch = p.description.toLowerCase().includes(search.toLowerCase());
@@ -42,7 +46,7 @@ export default function PuntosListPage() {
       let trafficStatus: TrafficStatus = 'Yellow';
       if (p.status === 'Closed') {
         trafficStatus = 'Green';
-      } else if (p.targetClosureDate && today) {
+      } else if (p.targetClosureDate) {
         const targetDate = startOfDay(parseISO(p.targetClosureDate));
         if (isValid(targetDate) && isBefore(targetDate, today)) {
           trafficStatus = 'Red';
@@ -53,9 +57,9 @@ export default function PuntosListPage() {
 
       return matchesSearch && matchesStatus && matchesNave && matchesTraffic;
     });
-  }, [puntos, search, statusFilter, naveFilter, trafficFilter, today]);
+  }, [puntos, search, statusFilter, naveFilter, trafficFilter, today, isMounted]);
 
-  if (!isLoaded || !today) {
+  if (!isMounted) {
     return (
       <div className="h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
