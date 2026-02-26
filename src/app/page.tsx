@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useMemo } from 'react';
@@ -16,9 +15,8 @@ export default function HomePage() {
   const [isMounted, setIsMounted] = useState(false);
   
   useEffect(() => {
-    // Realizar todos los cálculos de tiempo en el cliente
-    const shift = getCurrentShift();
-    setCurrentShift(shift);
+    // Realizar todos los cálculos de tiempo en el cliente para evitar hidratación
+    setCurrentShift(getCurrentShift());
     setIsMounted(true);
   }, []);
 
@@ -36,7 +34,7 @@ export default function HomePage() {
     };
   }, [puntos, isMounted]);
   
-  // Evitar cualquier renderizado dinámico en el servidor para prevenir errores de hidratación
+  // Spinner de carga inicial para evitar flickering y errores de compilación
   if (!isMounted) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -73,7 +71,7 @@ export default function HomePage() {
             <div>
               <p className="text-xs opacity-80 uppercase font-bold tracking-widest">Turno Actual</p>
               <p className="text-lg font-bold">
-                {currentShift ? formatShiftLabel(currentShift as any) : "Calculando..."}
+                {currentShift ? formatShiftLabel(currentShift as any) : "Cargando..."}
               </p>
             </div>
           </CardContent>
@@ -112,7 +110,7 @@ export default function HomePage() {
 
           <div className="space-y-4">
             {!isLoaded ? (
-              <div className="py-8 text-center text-muted-foreground italic text-sm">Cargando memoria...</div>
+              <div className="py-8 text-center text-muted-foreground italic text-sm">Sincronizando...</div>
             ) : openPuntos.length === 0 ? (
               <div className="py-12 text-center bg-white/50 border border-dashed rounded-2xl space-y-2">
                 <ClipboardList className="w-8 h-8 mx-auto opacity-20" />
