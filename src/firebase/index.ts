@@ -5,9 +5,6 @@ import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, Firestore } from 'firebase/firestore';
 
-// Singleton para mantener la instancia de Firestore y evitar re-inicializaciones
-let firestoreInstance: Firestore | null = null;
-
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
   if (!getApps().length) {
@@ -29,26 +26,38 @@ export function initializeFirebase() {
 
 export function getSdks(firebaseApp: FirebaseApp) {
   const auth = getAuth(firebaseApp);
+  let firestore: Firestore;
   
-  // Si ya tenemos una instancia, la devolvemos para evitar el error de re-inicialización
-  if (!firestoreInstance) {
-    try {
-      // Intentamos inicializar con caché persistente para soporte offline (PWA)
-      firestoreInstance = initializeFirestore(firebaseApp, {
-        localCache: persistentLocalCache({ 
-          tabManager: persistentMultipleTabManager() 
-        })
-      });
-    } catch (e) {
-      // Si falla porque ya está inicializado (ej. por hot reload), obtenemos la instancia existente
-      firestoreInstance = getFirestore(firebaseApp);
+  // En Next.js (especialmente en desarrollo), los módulos pueden recargarse.
+  // Usamos una referencia global en el objeto window para asegurar que Firestore
+  // se inicialice con persistencia solo una vez por sesión del navegador.
+  if (typeof window !== "undefined") {
+    const globalObj = window as any;
+    
+    if (!globalObj._firestoreInstance) {
+      try {
+        // Intentamos inicializar con caché persistente para soporte offline (PWA)
+        globalObj._firestoreInstance = initializeFirestore(firebaseApp, {
+          localCache: persistentLocalCache({ 
+            tabManager: persistentMultipleTabManager() 
+          })
+        });
+      } catch (e) {
+        // Si falla porque ya se llamó a getFirestore() en algún otro lugar, 
+        // simplemente recuperamos la instancia por defecto.
+        globalObj._firestoreInstance = getFirestore(firebaseApp);
+      }
     }
+    firestore = globalObj._firestoreInstance;
+  } else {
+    // Fallback para entornos donde no hay window (SSR)
+    firestore = getFirestore(firebaseApp);
   }
 
   return {
     firebaseApp,
     auth,
-    firestore: firestoreInstance
+    firestore
   };
 }
 
