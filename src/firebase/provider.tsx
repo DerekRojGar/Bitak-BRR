@@ -4,7 +4,7 @@
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
 import { Firestore } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged } from 'firebase/auth';
+import { Auth, User } from 'firebase/auth';
 
 interface FirebaseProviderProps {
   children: ReactNode;
@@ -14,7 +14,7 @@ interface FirebaseProviderProps {
 }
 
 interface UserAuthState {
-  user: User | null;
+  user: any | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
@@ -24,7 +24,7 @@ export interface FirebaseContextState {
   firebaseApp: FirebaseApp | null;
   firestore: Firestore | null;
   auth: Auth | null;
-  user: User | null;
+  user: any | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
@@ -33,13 +33,7 @@ export interface FirebaseServicesAndUser {
   firebaseApp: FirebaseApp;
   firestore: Firestore;
   auth: Auth;
-  user: User | null;
-  isUserLoading: boolean;
-  userError: Error | null;
-}
-
-export interface UserHookResult { 
-  user: User | null;
+  user: any | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
@@ -59,23 +53,22 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   });
 
   useEffect(() => {
-    if (!auth) {
-      setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
-      return;
-    }
-
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      (firebaseUser) => {
-        setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
-      },
-      (error) => {
-        console.error("FirebaseProvider: onAuthStateChanged error:", error);
-        setUserAuthState({ user: null, isUserLoading: false, userError: error });
+    // Sistema de Identidad Local: Generamos un ID único para este dispositivo
+    // Esto reemplaza la autenticación en la nube para asegurar privacidad total.
+    if (typeof window !== 'undefined') {
+      let localUid = localStorage.getItem('local_user_id');
+      if (!localUid) {
+        localUid = 'local_' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
+        localStorage.setItem('local_user_id', localUid);
       }
-    );
-    return () => unsubscribe();
-  }, [auth]);
+      
+      setUserAuthState({
+        user: { uid: localUid, isAnonymous: true },
+        isUserLoading: false,
+        userError: null
+      });
+    }
+  }, []);
 
   const contextValue = useMemo((): FirebaseContextState => {
     const servicesAvailable = !!(firebaseApp && firestore && auth);
@@ -134,7 +127,7 @@ export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T | 
   return memoized;
 }
 
-export const useUser = (): UserHookResult => { 
+export const useUser = () => { 
   const { user, isUserLoading, userError } = useFirebase(); 
   return { user, isUserLoading, userError };
 };

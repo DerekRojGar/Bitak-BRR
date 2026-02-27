@@ -1,17 +1,17 @@
 
-# Benigno Rojas - Control de Minutas
+# Benigno Rojas - Control de Minutas (Edición Local)
 
-Este proyecto es una aplicación de seguimiento de puntos de turno desarrollada con Next.js y Firebase.
+Este proyecto es una aplicación de seguimiento de puntos de turno que funciona de manera **estrictamente local**. Toda la información se guarda únicamente en el dispositivo donde se instala.
 
-## Información del Proyecto Cloud
-- **Nombre:** Benigno Rojas
-- **ID del Proyecto Firebase:** `studio-5655097160-58c03`
-- **Consola de Firebase:** [https://console.firebase.google.com/project/studio-5655097160-58c03](https://console.firebase.google.com/project/studio-5655097160-58c03)
+## Privacidad y Datos
+- **Sin Nube:** La aplicación tiene la red desactivada intencionalmente (`disableNetwork`).
+- **Almacenamiento Local:** Los datos se guardan en el almacenamiento persistente del navegador/teléfono (IndexedDB).
+- **Identidad del Dispositivo:** Se genera un ID único local por dispositivo, eliminando la necesidad de cuentas en servidores externos.
 
 ## Tecnologías
 - **Frontend:** Next.js 15 (App Router), Tailwind CSS, ShadCN UI.
-- **Backend:** Firebase Firestore, Firebase Authentication.
-- **AI:** Genkit (Google Gemini) para sugerencia de fechas.
+- **Base de Datos:** Firebase Firestore (Modo Persistencia Local Estricta).
+- **AI:** Genkit (Google Gemini) para sugerencia de fechas (requiere conexión puntual para la consulta AI).
 
 ## Acceso Administrador
 - **Usuario:** `21677`
