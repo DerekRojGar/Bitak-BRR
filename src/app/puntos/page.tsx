@@ -5,45 +5,58 @@ import { useState, useMemo, useEffect } from 'react';
 import { usePuntosStore } from '@/lib/puntos-store';
 import PuntoCard from '@/components/PuntoCard';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Search, Filter, Loader2, AlertCircle, Timer, CheckCircle2 } from 'lucide-react';
+import { Search, Filter, Loader2, AlertCircle, Timer, CheckCircle2, ChevronDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Nave } from '@/lib/types';
 import { isBefore, parseISO, startOfDay, isValid } from 'date-fns';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
-const NAVES_FILTER: ('Todas' | Nave)[] = ['Todas', 'Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
+type TrafficStatus = 'Red' | 'Yellow' | 'Green';
 
-type TrafficStatus = 'All' | 'Red' | 'Yellow' | 'Green';
+const NAVE_OPTIONS: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
+const TRAFFIC_OPTIONS: { value: TrafficStatus; label: string; icon: any; color: string }[] = [
+  { value: 'Red', label: 'Vencidos', icon: AlertCircle, color: 'text-red-600' },
+  { value: 'Yellow', label: 'En Tiempo', icon: Timer, color: 'text-yellow-600' },
+  { value: 'Green', label: 'Cerrados', icon: CheckCircle2, color: 'text-green-600' },
+];
 
 export default function PuntosListPage() {
   const { puntos, updatePuntoStatus, deletePunto, isLoaded, addFollowUp } = usePuntosStore();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [naveFilter, setNaveFilter] = useState<'Todas' | Nave>('Todas');
-  const [trafficFilter, setTrafficFilter] = useState<TrafficStatus>('All');
+  const [naveFilters, setNaveFilters] = useState<Nave[]>([]);
+  const [trafficFilters, setTrafficFilters] = useState<TrafficStatus[]>([]);
   const [isMounted, setIsMounted] = useState(false);
   const [today, setToday] = useState<Date | null>(null);
 
   useEffect(() => {
-    // Definir la fecha actual solo en el cliente
     setToday(startOfDay(new Date()));
     setIsMounted(true);
   }, []);
+
+  const toggleNaveFilter = (nave: Nave) => {
+    setNaveFilters(prev => 
+      prev.includes(nave) ? prev.filter(n => n !== nave) : [...prev, nave]
+    );
+  };
+
+  const toggleTrafficFilter = (status: TrafficStatus) => {
+    setTrafficFilters(prev => 
+      prev.includes(status) ? prev.filter(s => s !== status) : [...prev, status]
+    );
+  };
 
   const filteredPuntos = useMemo(() => {
     if (!isMounted || !today) return [];
     
     return puntos.filter(p => {
-      // Filtro de búsqueda
       const matchesSearch = p.description.toLowerCase().includes(search.toLowerCase());
-      
-      // Filtro de estado (Tab)
       const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
+      const matchesNave = naveFilters.length === 0 || naveFilters.includes(p.nave);
       
-      // Filtro de Nave
-      const matchesNave = naveFilter === 'Todas' || p.nave === naveFilter;
-      
-      // Filtro de Semáforo (Alerta)
       let trafficStatus: TrafficStatus = 'Yellow';
       if (p.status === 'Closed') {
         trafficStatus = 'Green';
@@ -54,11 +67,11 @@ export default function PuntosListPage() {
         }
       }
       
-      const matchesTraffic = trafficFilter === 'All' || trafficStatus === trafficFilter;
+      const matchesTraffic = trafficFilters.length === 0 || trafficFilters.includes(trafficStatus);
 
       return matchesSearch && matchesStatus && matchesNave && matchesTraffic;
     });
-  }, [puntos, search, statusFilter, naveFilter, trafficFilter, today, isMounted]);
+  }, [puntos, search, statusFilter, naveFilters, trafficFilters, today, isMounted]);
 
   if (!isMounted) {
     return (
@@ -96,42 +109,93 @@ export default function PuntosListPage() {
         
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label htmlFor="nave-filter" className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider px-1">Nave</label>
-            <Select value={naveFilter} onValueChange={(v) => setNaveFilter(v as any)}>
-              <SelectTrigger id="nave-filter" className="w-full bg-card shadow-sm h-9 text-xs">
-                <SelectValue placeholder="Nave" />
-              </SelectTrigger>
-              <SelectContent>
-                {NAVES_FILTER.map(n => <SelectItem key={n} value={n} className="text-xs">{n}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <label className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider px-1">Naves</label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="w-full justify-between h-9 text-xs bg-card shadow-sm border-input">
+                  <span className="truncate">
+                    {naveFilters.length === 0 ? 'Todas' : `${naveFilters.length} Selecc.`}
+                  </span>
+                  <ChevronDown className="h-3 w-3 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[180px] p-2" align="start">
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2 pb-2 mb-2 border-b">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-6 text-[10px] w-full"
+                      onClick={() => setNaveFilters([])}
+                    >
+                      Limpiar todas
+                    </Button>
+                  </div>
+                  {NAVE_OPTIONS.map((nave) => (
+                    <div key={nave} className="flex items-center space-x-2 p-1 hover:bg-muted/50 rounded-md transition-colors">
+                      <Checkbox 
+                        id={`nave-${nave}`} 
+                        checked={naveFilters.includes(nave)}
+                        onCheckedChange={() => toggleNaveFilter(nave)}
+                      />
+                      <label 
+                        htmlFor={`nave-${nave}`}
+                        className="text-xs font-medium leading-none cursor-pointer flex-1"
+                      >
+                        {nave}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="traffic-filter" className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider px-1">Semáforo</label>
-            <Select value={trafficFilter} onValueChange={(v) => setTrafficFilter(v as TrafficStatus)}>
-              <SelectTrigger id="traffic-filter" className="w-full bg-card shadow-sm h-9 text-xs">
-                <SelectValue placeholder="Alerta" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All" className="text-xs">Todos</SelectItem>
-                <SelectItem value="Red" className="text-xs text-red-600 font-bold">
-                  <div className="flex items-center gap-2">
-                    <AlertCircle className="w-3 h-3" /> Vencidos
+            <label className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider px-1">Semáforo</label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="w-full justify-between h-9 text-xs bg-card shadow-sm border-input">
+                  <span className="truncate">
+                    {trafficFilters.length === 0 ? 'Todos' : `${trafficFilters.length} Selecc.`}
+                  </span>
+                  <ChevronDown className="h-3 w-3 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[180px] p-2" align="start">
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2 pb-2 mb-2 border-b">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-6 text-[10px] w-full"
+                      onClick={() => setTrafficFilters([])}
+                    >
+                      Limpiar todos
+                    </Button>
                   </div>
-                </SelectItem>
-                <SelectItem value="Yellow" className="text-xs text-yellow-600 font-bold">
-                  <div className="flex items-center gap-2">
-                    <Timer className="w-3 h-3" /> En Tiempo
-                  </div>
-                </SelectItem>
-                <SelectItem value="Green" className="text-xs text-green-600 font-bold">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-3 h-3" /> Cerrados
-                  </div>
-                </SelectItem>
-              </SelectContent>
-            </Select>
+                  {TRAFFIC_OPTIONS.map((option) => (
+                    <div key={option.value} className="flex items-center space-x-2 p-1 hover:bg-muted/50 rounded-md transition-colors">
+                      <Checkbox 
+                        id={`traffic-${option.value}`} 
+                        checked={trafficFilters.includes(option.value)}
+                        onCheckedChange={() => toggleTrafficFilter(option.value)}
+                      />
+                      <label 
+                        htmlFor={`traffic-${option.value}`}
+                        className={cn(
+                          "flex items-center gap-2 text-xs font-medium leading-none cursor-pointer flex-1",
+                          option.color
+                        )}
+                      >
+                        <option.icon className="w-3 h-3" />
+                        {option.label}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
       </div>
