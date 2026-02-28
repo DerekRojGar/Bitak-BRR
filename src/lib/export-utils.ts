@@ -20,8 +20,8 @@ const escapeCsvValue = (value: string | number | null | undefined): string => {
 };
 
 /**
- * Convierte un array de puntos a formato CSV optimizado para análisis estadístico e histórico.
- * Utiliza coma (,) como separador para máxima compatibilidad con Excel y otros visores de CSV.
+ * Convierte un array de puntos a formato CSV optimizado para Microsoft Excel.
+ * Incluye la instrucción 'sep=,' para asegurar que Excel reconozca la coma como separador automáticamente.
  */
 export function exportPuntosToCSV(puntos: Punto[]) {
   if (!puntos || puntos.length === 0) return;
@@ -95,7 +95,9 @@ export function exportPuntosToCSV(puntos: Punto[]) {
     return rowValues.map(escapeCsvValue).join(',');
   });
 
+  // 'sep=,' le indica a Excel explícitamente el delimitador a usar
   const csvContent = [
+    'sep=,',
     headers.map(escapeCsvValue).join(','),
     ...rows
   ].join('\n');
@@ -115,7 +117,7 @@ export function exportPuntosToCSV(puntos: Punto[]) {
 }
 
 /**
- * Exporta los registros operativos (Ausentismo y Tiempo Extra) a formato CSV.
+ * Exporta los registros operativos (Ausentismo y Tiempo Extra) a formato CSV optimizado para Excel.
  */
 export function exportOperativoToCSV(registros: RegistroOperativo[]) {
   if (!registros || registros.length === 0) return;
@@ -160,7 +162,9 @@ export function exportOperativoToCSV(registros: RegistroOperativo[]) {
     return rowValues.map(escapeCsvValue).join(',');
   });
 
+  // 'sep=,' asegura compatibilidad inmediata con Excel
   const csvContent = [
+    'sep=,',
     headers.map(escapeCsvValue).join(','),
     ...rows
   ].join('\n');
