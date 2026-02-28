@@ -178,6 +178,10 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
                 </div>
               </DialogTrigger>
               <DialogContent className="max-w-3xl p-1 bg-black overflow-hidden border-none">
+                <DialogHeader className="sr-only">
+                  <DialogTitle>Vista previa de fotografía</DialogTitle>
+                  <DialogDescription>Imagen de evidencia del punto de seguimiento: {punto.description}</DialogDescription>
+                </DialogHeader>
                 <img src={punto.photoBase64} alt="Evidencia Full" className="w-full h-auto max-h-[85vh] object-contain" />
               </DialogContent>
             </Dialog>
