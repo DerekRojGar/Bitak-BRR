@@ -59,7 +59,7 @@ export default function NewPuntoPage() {
     setShowCamera(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: 'environment' } // Preferir cámara trasera
+        video: { facingMode: 'environment' }
       });
       setHasCameraPermission(true);
       if (videoRef.current) {
@@ -88,7 +88,6 @@ export default function NewPuntoPage() {
     if (videoRef.current && canvasRef.current) {
       const context = canvasRef.current.getContext('2d');
       if (context) {
-        // Redimensionar para optimizar almacenamiento local (máx 800px)
         const video = videoRef.current;
         const scale = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight));
         canvasRef.current.width = video.videoWidth * scale;
@@ -96,7 +95,6 @@ export default function NewPuntoPage() {
         
         context.drawImage(video, 0, 0, canvasRef.current.width, canvasRef.current.height);
         
-        // Comprimir calidad para Firestore local
         const dataUrl = canvasRef.current.toDataURL('image/jpeg', 0.7);
         setCapturedPhoto(dataUrl);
         stopCamera();
@@ -134,18 +132,32 @@ export default function NewPuntoPage() {
 
     setIsSubmitting(true);
     
-    addPunto({
-      description,
-      shift: currentShift as any,
-      targetClosureDate: targetDate,
-      status: 'Open',
-      nave,
-      responsable,
-      createdBy: createdBy.trim().split(' ')[0], // Asegurar solo primer nombre
-      photoBase64: capturedPhoto || undefined
-    });
+    try {
+      addPunto({
+        description,
+        shift: currentShift as any,
+        targetClosureDate: targetDate,
+        status: 'Open',
+        nave,
+        responsable,
+        createdBy: createdBy.trim().split(' ')[0],
+        ...(capturedPhoto ? { photoBase64: capturedPhoto } : {}) // Evita enviar undefined
+      });
 
-    router.push('/puntos');
+      toast({
+        title: "Punto guardado",
+        description: "El registro se ha almacenado localmente.",
+      });
+
+      router.push('/puntos');
+    } catch (error) {
+      setIsSubmitting(false);
+      toast({
+        variant: "destructive",
+        title: "Error al guardar",
+        description: "Hubo un problema al procesar los datos locales.",
+      });
+    }
   };
 
   return (
@@ -178,7 +190,6 @@ export default function NewPuntoPage() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
               
-              {/* Photo Section */}
               <div className="space-y-2">
                 <Label className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Evidencia Fotográfica</Label>
                 

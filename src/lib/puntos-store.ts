@@ -28,14 +28,19 @@ export function usePuntosStore() {
     const newDocRef = doc(colRef);
     const now = new Date().toISOString();
     
+    // Limpiamos los datos para asegurar que no haya 'undefined' que rompan Firestore
+    const cleanedData = JSON.parse(JSON.stringify(puntoData));
+    
     const punto: Punto = {
-      ...puntoData,
+      ...cleanedData,
       id: newDocRef.id,
       createdAt: now,
       updatedAt: now,
+      followUps: []
     } as Punto;
 
     setDoc(newDocRef, punto).catch(err => {
+      console.error("Local Save Error:", err);
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: newDocRef.path,
         operation: 'create',
@@ -87,10 +92,7 @@ export function usePuntosStore() {
     if (!firestore || !user || !puntos) return;
     
     const punto = puntos.find(p => p.id === puntoId);
-    if (!punto) {
-        console.error("Punto not found to add followup");
-        return;
-    }
+    if (!punto) return;
 
     const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', puntoId);
     const now = new Date().toISOString();

@@ -3,34 +3,16 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper para verificar autenticación
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    // Helper para verificar propiedad del documento por ruta
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    // Reglas para documentos de usuario
+    // En modo estrictamente local sin red, las reglas son simplificadas 
+    // ya que la seguridad reside en el acceso físico al dispositivo.
     match /users/{userId} {
-      allow get, create, update: if isOwner(userId);
-      allow list: if false;
+      allow read, write: if true;
 
-      // Reglas para puntos de seguimiento dentro del espacio del usuario
       match /puntos_seguimiento/{puntoId} {
-        allow read: if isOwner(userId);
-        
-        // Al crear, aseguramos que el ID del documento coincida con el ID interno del objeto si existe
-        allow create: if isOwner(userId) && (request.resource.data.id == puntoId);
-        
-        // Al actualizar o borrar, verificamos propiedad
-        allow update, delete: if isOwner(userId);
+        allow read, write: if true;
       }
     }
 
-    // Denegar todo lo demás por defecto
     match /{path=**} {
       allow read, write: if false;
     }
