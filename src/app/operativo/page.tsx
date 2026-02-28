@@ -22,7 +22,8 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer
+  ResponsiveContainer,
+  Cell
 } from 'recharts';
 
 const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
@@ -54,11 +55,9 @@ export default function OperativoDashboardPage() {
     NAVES.forEach(nave => {
       const naveRegs = registros.filter(r => r.nave === nave);
       if (naveRegs.length > 0) {
-        // Obtenemos la fecha más reciente registrada para esta nave
         const latestDate = naveRegs[0].date;
         summary[nave] = {};
         
-        // Buscamos datos para cada turno de esa fecha
         [1, 2, 3].forEach(shift => {
           const reg = naveRegs.find(r => r.date === latestDate && r.shift === shift);
           if (reg) {
@@ -75,9 +74,12 @@ export default function OperativoDashboardPage() {
     return summary;
   }, [registros]);
 
+  // Prepara datos para la gráfica: Últimos 8 registros para no saturar la vista móvil
   const chartData = useMemo(() => {
-    return registros.slice(0, 10).reverse().map(reg => ({
-      name: `${reg.nave.split(' ')[1] || reg.nave} T${reg.shift}`,
+    return registros.slice(0, 8).reverse().map(reg => ({
+      name: `${reg.nave.replace('Nave ', 'N')}`,
+      turno: `T${reg.shift}`,
+      fullName: `${reg.nave.replace('Nave ', 'N')} T${reg.shift}`,
       ausentismo: reg.ausentismoCount,
       extra: reg.tiempoExtraHours,
       fecha: format(parseISO(reg.date), 'dd/MM'),
@@ -156,37 +158,59 @@ export default function OperativoDashboardPage() {
           </TabsList>
 
           <TabsContent value="general" className="space-y-6">
-            {/* Chart Section */}
+            {/* Chart Section - Refined for clarity */}
             <section className="space-y-3">
               <div className="flex items-center gap-2 px-1">
                 <BarChart3 className="w-5 h-5 text-indigo-700" />
                 <h2 className="text-lg font-bold text-primary font-headline">Tendencia Operativa</h2>
               </div>
               <Card className="shadow-sm border-none ring-1 ring-border overflow-hidden">
-                <CardContent className="p-4 pt-6">
-                  <div className="h-[200px] w-full">
+                <CardHeader className="p-4 pb-0">
+                  <CardDescription className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-2">
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" /> Ausencias</span>
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-500" /> Tiempo Extra</span>
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="p-4 pt-4">
+                  <div className="h-[220px] w-full">
                     {registros.length > 0 ? (
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={chartData}>
-                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+                        <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                           <XAxis 
-                            dataKey="name" 
+                            dataKey="fullName" 
                             axisLine={false} 
                             tickLine={false} 
-                            tick={{fontSize: 9, fontWeight: 'bold'}}
+                            tick={{fontSize: 9, fontWeight: 700, fill: '#64748b'}}
                           />
-                          <YAxis axisLine={false} tickLine={false} tick={{fontSize: 9}} />
+                          <YAxis axisLine={false} tickLine={false} tick={{fontSize: 9, fill: '#94a3b8'}} />
                           <Tooltip 
-                            contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                            itemStyle={{ fontSize: '11px', fontWeight: 'bold' }}
+                            cursor={{fill: '#f8fafc'}}
+                            contentStyle={{ 
+                              borderRadius: '12px', 
+                              border: '1px solid #e2e8f0', 
+                              boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
+                              fontSize: '11px'
+                            }}
                           />
-                          <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
-                          <Bar dataKey="ausentismo" name="Ausencias" fill="#ef4444" radius={[4, 4, 0, 0]} barSize={12} />
-                          <Bar dataKey="extra" name="T. Extra" fill="#f97316" radius={[4, 4, 0, 0]} barSize={12} />
+                          <Bar 
+                            dataKey="ausentismo" 
+                            name="Ausencias" 
+                            fill="#ef4444" 
+                            radius={[4, 4, 0, 0]} 
+                            barSize={12} 
+                          />
+                          <Bar 
+                            dataKey="extra" 
+                            name="Tiempo Extra" 
+                            fill="#f97316" 
+                            radius={[4, 4, 0, 0]} 
+                            barSize={12} 
+                          />
                         </BarChart>
                       </ResponsiveContainer>
                     ) : (
-                      <div className="flex items-center justify-center h-full text-muted-foreground text-xs italic">
+                      <div className="flex items-center justify-center h-full text-muted-foreground text-xs italic bg-slate-50 rounded-xl border border-dashed">
                         Sin datos suficientes para graficar.
                       </div>
                     )}
