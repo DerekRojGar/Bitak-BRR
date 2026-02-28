@@ -12,9 +12,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Save, Users, Calendar as CalendarIcon, Clock, User, Briefcase, Timer } from 'lucide-react';
+import { ArrowLeft, Save, Users, Calendar as CalendarIcon, Clock, User, Briefcase, Timer, Calculator } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109'];
 
@@ -83,6 +84,7 @@ export default function NewRegistroOperativoPage() {
 
   const totalAusentismo = Object.values(absences).reduce((a, b) => a + b, 0);
   const totalExtraHours = Object.values(extraHours).reduce((a, b) => a + b, 0);
+  const totalBalance = totalExtraHours - totalAusentismo;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,12 +145,12 @@ export default function NewRegistroOperativoPage() {
                 <Label htmlFor="date" className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Fecha</Label>
                 <div className="relative">
                   <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
+                  <input
                     id="date"
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="pl-10 h-10 text-xs"
+                    className="flex h-10 w-full rounded-md border border-input bg-background pl-10 pr-3 py-2 text-xs ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     required
                   />
                 </div>
@@ -182,35 +184,47 @@ export default function NewRegistroOperativoPage() {
 
             {/* Matrix Section */}
             <div className="space-y-4 p-4 bg-muted/30 rounded-xl border border-dashed">
-              <div className="grid grid-cols-3 gap-2 mb-2 px-1">
-                 <div className="text-[10px] font-black uppercase text-indigo-700">Puesto</div>
-                 <div className="text-[10px] font-black uppercase text-red-600 text-center">Ausente</div>
-                 <div className="text-[10px] font-black uppercase text-orange-600 text-center">T. Extra</div>
+              <div className="grid grid-cols-4 gap-2 mb-2 px-1">
+                 <div className="text-[9px] font-black uppercase text-indigo-700">Puesto</div>
+                 <div className="text-[9px] font-black uppercase text-red-600 text-center">Ausente</div>
+                 <div className="text-[9px] font-black uppercase text-orange-600 text-center">T. Extra</div>
+                 <div className="text-[9px] font-black uppercase text-blue-600 text-center">Balance</div>
               </div>
               
               <div className="space-y-3">
-                {PUESTOS.map((puesto) => (
-                  <div key={puesto} className="grid grid-cols-3 items-center gap-2">
-                    <Label className="text-[10px] font-bold text-muted-foreground truncate">
-                      {PUESTO_LABELS[puesto]}
-                    </Label>
-                    <Input 
-                      type="number" 
-                      min="0"
-                      value={absences[puesto]} 
-                      onChange={(e) => handleAbsenceChange(puesto, e.target.value)}
-                      className="h-9 text-center font-bold text-xs"
-                    />
-                    <Input 
-                      type="number" 
-                      step="0.5"
-                      min="0"
-                      value={extraHours[puesto]} 
-                      onChange={(e) => handleExtraChange(puesto, e.target.value)}
-                      className="h-9 text-center font-bold text-xs"
-                    />
-                  </div>
-                ))}
+                {PUESTOS.map((puesto) => {
+                  const balance = extraHours[puesto] - absences[puesto];
+                  return (
+                    <div key={puesto} className="grid grid-cols-4 items-center gap-2">
+                      <Label className="text-[10px] font-bold text-muted-foreground truncate">
+                        {PUESTO_LABELS[puesto]}
+                      </Label>
+                      <Input 
+                        type="number" 
+                        min="0"
+                        value={absences[puesto]} 
+                        onChange={(e) => handleAbsenceChange(puesto, e.target.value)}
+                        className="h-9 text-center font-bold text-xs p-1"
+                      />
+                      <Input 
+                        type="number" 
+                        step="0.5"
+                        min="0"
+                        value={extraHours[puesto]} 
+                        onChange={(e) => handleExtraChange(puesto, e.target.value)}
+                        className="h-9 text-center font-bold text-xs p-1"
+                      />
+                      <div className={cn(
+                        "h-9 flex items-center justify-center rounded-md font-black text-xs border shadow-inner",
+                        balance < 0 ? "bg-red-50 text-red-600 border-red-100" : 
+                        balance > 0 ? "bg-green-50 text-green-600 border-green-100" : 
+                        "bg-slate-50 text-slate-400 border-slate-100"
+                      )}>
+                        {balance > 0 ? `+${balance}` : balance}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="pt-3 border-t mt-3 space-y-2">
@@ -220,7 +234,16 @@ export default function NewRegistroOperativoPage() {
                 </div>
                 <div className="flex justify-between items-center px-1">
                   <span className="text-[10px] font-bold text-orange-600 uppercase">Total Horas Extra:</span>
-                  <span className="text-base font-black text-orange-700">{totalExtraHours}h</span>
+                  <span className="text-base font-black text-orange-700">{totalExtraHours}</span>
+                </div>
+                <div className="flex justify-between items-center px-1 pt-1 border-t border-indigo-100">
+                  <span className="text-[10px] font-bold text-blue-600 uppercase">Balance Total:</span>
+                  <span className={cn(
+                    "text-lg font-black",
+                    totalBalance < 0 ? "text-red-700" : totalBalance > 0 ? "text-green-700" : "text-slate-500"
+                  )}>
+                    {totalBalance > 0 ? `+${totalBalance}` : totalBalance}
+                  </span>
                 </div>
               </div>
             </div>
