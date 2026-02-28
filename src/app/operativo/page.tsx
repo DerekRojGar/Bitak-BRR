@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useOperativoStore } from '@/lib/operativo-store';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Plus, Users, Clock, ArrowRight, Loader2, TrendingDown, Timer, Calendar, Trash2, BarChart3, Filter, LayoutGrid, List } from 'lucide-react';
+import { Plus, Users, Clock, ArrowRight, Loader2, TrendingDown, Timer, Calendar, Trash2, BarChart3, Filter, LayoutGrid, List, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -47,19 +47,28 @@ export default function OperativoDashboardPage() {
     return registros.filter(r => naveFilters.includes(r.nave));
   }, [registros, naveFilters]);
 
+  // Agrupa registros por Nave y Shift para el día más reciente
   const summaryByNave = useMemo(() => {
-    const summary: Record<string, { ausentismo: number, extra: number, lastDate: string, lastShift: number }> = {};
+    const summary: Record<string, Record<number, { ausentismo: number, extra: number, date: string }>> = {};
     
     NAVES.forEach(nave => {
       const naveRegs = registros.filter(r => r.nave === nave);
       if (naveRegs.length > 0) {
-        const latest = naveRegs[0];
-        summary[nave] = {
-          ausentismo: latest.ausentismoCount,
-          extra: latest.tiempoExtraHours,
-          lastDate: latest.date,
-          lastShift: latest.shift
-        };
+        // Obtenemos la fecha más reciente registrada para esta nave
+        const latestDate = naveRegs[0].date;
+        summary[nave] = {};
+        
+        // Buscamos datos para cada turno de esa fecha
+        [1, 2, 3].forEach(shift => {
+          const reg = naveRegs.find(r => r.date === latestDate && r.shift === shift);
+          if (reg) {
+            summary[nave][shift] = {
+              ausentismo: reg.ausentismoCount,
+              extra: reg.tiempoExtraHours,
+              date: reg.date
+            };
+          }
+        });
       }
     });
     
@@ -134,7 +143,6 @@ export default function OperativoDashboardPage() {
           </Button>
         </Link>
 
-        {/* Navigation Tabs */}
         <Tabs defaultValue="general" className="w-full">
           <TabsList className="grid w-full grid-cols-2 h-12 bg-white border shadow-sm rounded-xl mb-6">
             <TabsTrigger value="general" className="flex items-center gap-2 font-bold text-xs uppercase tracking-tight">
@@ -148,7 +156,7 @@ export default function OperativoDashboardPage() {
           </TabsList>
 
           <TabsContent value="general" className="space-y-6">
-            {/* Chart Section - Only in General */}
+            {/* Chart Section */}
             <section className="space-y-3">
               <div className="flex items-center gap-2 px-1">
                 <BarChart3 className="w-5 h-5 text-indigo-700" />
@@ -187,40 +195,59 @@ export default function OperativoDashboardPage() {
               </Card>
             </section>
 
-            {/* Summary by Nave */}
+            {/* Summary by Nave with 3 Shifts */}
             <section className="space-y-4">
               <div className="flex items-center gap-2 px-1">
                 <LayoutGrid className="w-5 h-5 text-indigo-700" />
-                <h2 className="text-lg font-bold text-primary font-headline">Estado por Ubicación</h2>
+                <h2 className="text-lg font-bold text-primary font-headline">Estado por Ubicación (3 Turnos)</h2>
               </div>
               
-              <div className="grid grid-cols-1 gap-3">
+              <div className="grid grid-cols-1 gap-4">
                 {NAVES.filter(nave => summaryByNave[nave]).map(nave => {
-                  const data = summaryByNave[nave];
-                  const balance = data.extra - data.ausentismo;
+                  const shiftsData = summaryByNave[nave];
+                  const firstDate = Object.values(shiftsData)[0]?.date;
+
                   return (
-                    <Card key={nave} className="shadow-sm border-l-4 border-indigo-500">
-                      <CardContent className="p-4 flex justify-between items-center">
-                        <div>
-                          <p className="text-[10px] font-black text-indigo-700 uppercase mb-0.5">{nave}</p>
-                          <p className="text-[9px] text-muted-foreground font-bold">Último: {format(parseISO(data.lastDate), 'dd/MM')} - T{data.lastShift}</p>
+                    <Card key={nave} className="shadow-sm border-l-4 border-indigo-500 overflow-hidden">
+                      <CardHeader className="p-4 pb-2 bg-indigo-50/30">
+                        <div className="flex justify-between items-center">
+                          <p className="text-sm font-black text-indigo-700 uppercase tracking-tight">{nave}</p>
+                          <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground">
+                             <Calendar className="w-3 h-3" />
+                             {firstDate ? format(parseISO(firstDate), 'dd/MM/yyyy') : '---'}
+                          </div>
                         </div>
-                        <div className="flex gap-4">
-                          <div className="text-center">
-                            <p className="text-[8px] font-black text-red-600 uppercase">Aus.</p>
-                            <p className="text-sm font-black">{data.ausentismo}</p>
-                          </div>
-                          <div className="text-center">
-                            <p className="text-[8px] font-black text-orange-600 uppercase">Ext.</p>
-                            <p className="text-sm font-black">{data.extra}</p>
-                          </div>
-                          <div className={cn(
-                            "min-w-[40px] px-2 py-1 rounded flex flex-col items-center justify-center",
-                            balance < 0 ? "bg-red-50 text-red-600" : "bg-green-50 text-green-600"
-                          )}>
-                            <p className="text-[8px] font-black uppercase">Bal.</p>
-                            <p className="text-sm font-black">{balance > 0 ? `+${balance}` : balance}</p>
-                          </div>
+                      </CardHeader>
+                      <CardContent className="p-4">
+                        <div className="grid grid-cols-3 gap-2">
+                          {[1, 2, 3].map(shift => {
+                            const data = shiftsData[shift];
+                            if (!data) return (
+                              <div key={shift} className="bg-slate-50 rounded-xl p-2.5 border border-dashed flex flex-col items-center justify-center opacity-40">
+                                <p className="text-[8px] font-black text-slate-400 uppercase mb-1">Turno {shift}</p>
+                                <div className="text-[10px] font-black text-slate-300">SIN DATOS</div>
+                              </div>
+                            );
+                            
+                            const balance = data.extra - data.ausentismo;
+                            return (
+                              <div key={shift} className="bg-white rounded-xl p-2.5 border shadow-sm flex flex-col items-center">
+                                <p className="text-[8px] font-black text-indigo-700 uppercase mb-2">Turno {shift}</p>
+                                <div className="flex justify-between w-full text-[9px] font-bold mb-2">
+                                  <span className="text-red-600">A: {data.ausentismo}</span>
+                                  <span className="text-orange-600">E: {data.extra}</span>
+                                </div>
+                                <div className={cn(
+                                  "w-full text-center rounded-lg py-1 text-[10px] font-black border",
+                                  balance < 0 ? "bg-red-50 text-red-700 border-red-100" : 
+                                  balance > 0 ? "bg-green-50 text-green-700 border-green-100" : 
+                                  "bg-slate-50 text-slate-500 border-slate-100"
+                                )}>
+                                  {balance > 0 ? `+${balance}` : balance}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </CardContent>
                     </Card>
