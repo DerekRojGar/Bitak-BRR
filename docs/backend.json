@@ -47,6 +47,17 @@
         "nave": { "type": "string", "enum": ["Nave 04", "Nave 84", "Nave 81", "Nave 102", "Nave 103", "Nave 109", "Todos"] },
         "shift": { "type": "number" },
         "ausentismoCount": { "type": "number" },
+        "ausentismoBreakdown": {
+          "type": "object",
+          "properties": {
+            "almacenista": { "type": "number" },
+            "seguidor": { "type": "number" },
+            "tractorista": { "type": "number" },
+            "montacarguista": { "type": "number" },
+            "supervisor": { "type": "number" },
+            "jefeArea": { "type": "number" }
+          }
+        },
         "tiempoExtraHours": { "type": "number" },
         "notes": { "type": "string" },
         "createdBy": { "type": "string" },

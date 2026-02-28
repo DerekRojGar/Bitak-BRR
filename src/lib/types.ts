@@ -47,12 +47,22 @@ export interface Punto {
   photoBase64?: string; // Fotografía local
 }
 
+export interface AusentismoBreakdown {
+  almacenista: number;
+  seguidor: number;
+  tractorista: number;
+  montacarguista: number;
+  supervisor: number;
+  jefeArea: number;
+}
+
 export interface RegistroOperativo {
   id: string;
   date: string; // YYYY-MM-DD
   nave: Nave;
   shift: Shift;
   ausentismoCount: number;
+  ausentismoBreakdown?: AusentismoBreakdown;
   tiempoExtraHours: number;
   notes?: string;
   createdBy: string;

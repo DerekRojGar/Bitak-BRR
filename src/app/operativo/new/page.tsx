@@ -5,14 +5,14 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useOperativoStore } from '@/lib/operativo-store';
 import { getCurrentShift } from '@/lib/shift-utils';
-import { Nave, Shift } from '@/lib/types';
+import { Nave, Shift, AusentismoBreakdown } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Save, Users, Calendar as CalendarIcon, Clock, User } from 'lucide-react';
+import { ArrowLeft, Save, Users, Calendar as CalendarIcon, Clock, User, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 
@@ -26,15 +26,31 @@ export default function NewRegistroOperativoPage() {
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [nave, setNave] = useState<Nave>('Nave 04');
   const [shift, setShift] = useState<Shift>(1);
-  const [ausentismo, setAusentismo] = useState('0');
   const [tiempoExtra, setTiempoExtra] = useState('0');
   const [notes, setNotes] = useState('');
   const [createdBy, setCreatedBy] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Breakdown state
+  const [breakdown, setBreakdown] = useState<AusentismoBreakdown>({
+    almacenista: 0,
+    seguidor: 0,
+    tractorista: 0,
+    montacarguista: 0,
+    supervisor: 0,
+    jefeArea: 0
+  });
+
   useEffect(() => {
     setShift(getCurrentShift() as Shift);
   }, []);
+
+  const handleBreakdownChange = (field: keyof AusentismoBreakdown, value: string) => {
+    const num = parseInt(value) || 0;
+    setBreakdown(prev => ({ ...prev, [field]: num }));
+  };
+
+  const totalAusentismo = Object.values(breakdown).reduce((a, b) => a + b, 0);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +63,8 @@ export default function NewRegistroOperativoPage() {
         date,
         nave,
         shift,
-        ausentismoCount: parseInt(ausentismo) || 0,
+        ausentismoCount: totalAusentismo,
+        ausentismoBreakdown: breakdown,
         tiempoExtraHours: parseFloat(tiempoExtra) || 0,
         notes,
         createdBy: createdBy.trim().split(' ')[0],
@@ -83,10 +100,10 @@ export default function NewRegistroOperativoPage() {
       <Card className="shadow-md border-none ring-1 ring-border">
         <CardHeader className="bg-indigo-50/50 pb-4">
           <CardTitle className="text-base">Métricas Operativas</CardTitle>
-          <CardDescription className="text-[11px]">Control de ausentismo y horas extra por nave.</CardDescription>
+          <CardDescription className="text-[11px]">Control de ausentismo por puesto y horas extra.</CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-6">
             
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -130,32 +147,94 @@ export default function NewRegistroOperativoPage() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="ausentismo" className="text-xs uppercase font-bold tracking-wider text-red-600">Ausentismos</Label>
-                <Input
-                  id="ausentismo"
-                  type="number"
-                  min="0"
-                  value={ausentismo}
-                  onChange={(e) => setAusentismo(e.target.value)}
-                  className="h-11 font-bold text-center text-lg"
-                  required
-                />
+            {/* Breakdown Section */}
+            <div className="space-y-4 p-4 bg-muted/30 rounded-xl border border-dashed">
+              <div className="flex items-center gap-2 mb-2">
+                <Briefcase className="h-4 w-4 text-indigo-600" />
+                <h3 className="text-xs font-bold uppercase tracking-widest text-indigo-700">Ausentismo por Puesto</h3>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="extra" className="text-xs uppercase font-bold tracking-wider text-orange-600">Horas Extra</Label>
-                <Input
-                  id="extra"
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  value={tiempoExtra}
-                  onChange={(e) => setTiempoExtra(e.target.value)}
-                  className="h-11 font-bold text-center text-lg"
-                  required
-                />
+              
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                <div className="space-y-1">
+                  <Label className="text-[10px] uppercase font-semibold text-muted-foreground">Almacenista</Label>
+                  <Input 
+                    type="number" 
+                    min="0"
+                    value={breakdown.almacenista} 
+                    onChange={(e) => handleBreakdownChange('almacenista', e.target.value)}
+                    className="h-9 text-center font-bold"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[10px] uppercase font-semibold text-muted-foreground">Seguidor</Label>
+                  <Input 
+                    type="number" 
+                    min="0"
+                    value={breakdown.seguidor} 
+                    onChange={(e) => handleBreakdownChange('seguidor', e.target.value)}
+                    className="h-9 text-center font-bold"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[10px] uppercase font-semibold text-muted-foreground">Tractorista</Label>
+                  <Input 
+                    type="number" 
+                    min="0"
+                    value={breakdown.tractorista} 
+                    onChange={(e) => handleBreakdownChange('tractorista', e.target.value)}
+                    className="h-9 text-center font-bold"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[10px] uppercase font-semibold text-muted-foreground">Montacarguista</Label>
+                  <Input 
+                    type="number" 
+                    min="0"
+                    value={breakdown.montacarguista} 
+                    onChange={(e) => handleBreakdownChange('montacarguista', e.target.value)}
+                    className="h-9 text-center font-bold"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[10px] uppercase font-semibold text-muted-foreground">Supervisor</Label>
+                  <Input 
+                    type="number" 
+                    min="0"
+                    value={breakdown.supervisor} 
+                    onChange={(e) => handleBreakdownChange('supervisor', e.target.value)}
+                    className="h-9 text-center font-bold"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[10px] uppercase font-semibold text-muted-foreground">Jefe de Área</Label>
+                  <Input 
+                    type="number" 
+                    min="0"
+                    value={breakdown.jefeArea} 
+                    onChange={(e) => handleBreakdownChange('jefeArea', e.target.value)}
+                    className="h-9 text-center font-bold"
+                  />
+                </div>
               </div>
+
+              <div className="pt-2 border-t mt-2 flex justify-between items-center">
+                <span className="text-xs font-bold text-red-600 uppercase">Total Ausencias:</span>
+                <span className="text-lg font-black text-red-700">{totalAusentismo}</span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="extra" className="text-xs uppercase font-bold tracking-wider text-orange-600">Horas Extra Totales</Label>
+              <Input
+                id="extra"
+                type="number"
+                step="0.5"
+                min="0"
+                value={tiempoExtra}
+                onChange={(e) => setTiempoExtra(e.target.value)}
+                className="h-11 font-bold text-center text-lg"
+                required
+              />
             </div>
 
             <div className="space-y-1.5">
