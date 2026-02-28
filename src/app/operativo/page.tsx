@@ -74,16 +74,29 @@ export default function OperativoDashboardPage() {
     return summary;
   }, [registros]);
 
-  // Prepara datos para la gráfica: Últimos 8 registros para no saturar la vista móvil
+  // Prepara datos para la gráfica: Siempre los 3 turnos de todas las naves del día más reciente
   const chartData = useMemo(() => {
-    return registros.slice(0, 8).reverse().map(reg => ({
-      name: `${reg.nave.replace('Nave ', 'N')}`,
-      turno: `T${reg.shift}`,
-      fullName: `${reg.nave.replace('Nave ', 'N')} T${reg.shift}`,
-      ausentismo: reg.ausentismoCount,
-      extra: reg.tiempoExtraHours,
-      fecha: format(parseISO(reg.date), 'dd/MM'),
-    }));
+    if (registros.length === 0) return [];
+    
+    // Encontrar la fecha más reciente registrada
+    const latestDate = registros[0].date;
+    const data: any[] = [];
+    
+    NAVES.forEach(nave => {
+      [1, 2, 3].forEach(shift => {
+        const reg = registros.find(r => r.date === latestDate && r.nave === nave && r.shift === shift);
+        data.push({
+          name: `${nave.replace('Nave ', 'N')}`,
+          turno: `T${shift}`,
+          fullName: `${nave.replace('Nave ', 'N')} T${shift}`,
+          ausentismo: reg ? reg.ausentismoCount : 0,
+          extra: reg ? reg.tiempoExtraHours : 0,
+          fecha: format(parseISO(latestDate), 'dd/MM'),
+        });
+      });
+    });
+    
+    return data;
   }, [registros]);
 
   const stats = useMemo(() => {
@@ -158,30 +171,39 @@ export default function OperativoDashboardPage() {
           </TabsList>
 
           <TabsContent value="general" className="space-y-6">
-            {/* Chart Section - Refined for clarity */}
+            {/* Chart Section - Show 3 shifts for all naves */}
             <section className="space-y-3">
               <div className="flex items-center gap-2 px-1">
                 <BarChart3 className="w-5 h-5 text-indigo-700" />
-                <h2 className="text-lg font-bold text-primary font-headline">Tendencia Operativa</h2>
+                <h2 className="text-lg font-bold text-primary font-headline">Tendencia Operativa (24h)</h2>
               </div>
               <Card className="shadow-sm border-none ring-1 ring-border overflow-hidden">
                 <CardHeader className="p-4 pb-0">
-                  <CardDescription className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-2">
-                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" /> Ausencias</span>
-                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-500" /> Tiempo Extra</span>
-                  </CardDescription>
+                  <div className="flex justify-between items-center mb-1">
+                    <CardDescription className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-2">
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" /> Ausencias</span>
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-500" /> Tiempo Extra</span>
+                    </CardDescription>
+                    <span className="text-[9px] font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
+                      {registros.length > 0 ? format(parseISO(registros[0].date), 'dd MMM yyyy', { locale: es }) : '---'}
+                    </span>
+                  </div>
                 </CardHeader>
                 <CardContent className="p-4 pt-4">
-                  <div className="h-[220px] w-full">
+                  <div className="h-[250px] w-full">
                     {registros.length > 0 ? (
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <BarChart data={chartData} margin={{ top: 10, right: 10, left: -25, bottom: 20 }}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                           <XAxis 
                             dataKey="fullName" 
                             axisLine={false} 
                             tickLine={false} 
-                            tick={{fontSize: 9, fontWeight: 700, fill: '#64748b'}}
+                            interval={0}
+                            tick={{fontSize: 7, fontWeight: 700, fill: '#64748b'}}
+                            angle={-45}
+                            textAnchor="end"
+                            height={50}
                           />
                           <YAxis axisLine={false} tickLine={false} tick={{fontSize: 9, fill: '#94a3b8'}} />
                           <Tooltip 
@@ -197,15 +219,15 @@ export default function OperativoDashboardPage() {
                             dataKey="ausentismo" 
                             name="Ausencias" 
                             fill="#ef4444" 
-                            radius={[4, 4, 0, 0]} 
-                            barSize={12} 
+                            radius={[2, 2, 0, 0]} 
+                            barSize={6} 
                           />
                           <Bar 
                             dataKey="extra" 
                             name="Tiempo Extra" 
                             fill="#f97316" 
-                            radius={[4, 4, 0, 0]} 
-                            barSize={12} 
+                            radius={[2, 2, 0, 0]} 
+                            barSize={6} 
                           />
                         </BarChart>
                       </ResponsiveContainer>
