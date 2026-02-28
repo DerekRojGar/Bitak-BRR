@@ -36,6 +36,23 @@
         }
       },
       "required": ["id", "description", "createdAt", "updatedAt", "shift", "targetClosureDate", "status", "nave", "responsable", "createdBy"]
+    },
+    "RegistroOperativo": {
+      "title": "RegistroOperativo",
+      "type": "object",
+      "description": "Registros diarios de ausentismo y tiempo extra por nave.",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "nave": { "type": "string", "enum": ["Nave 04", "Nave 84", "Nave 81", "Nave 102", "Todos"] },
+        "shift": { "type": "number" },
+        "ausentismoCount": { "type": "number" },
+        "tiempoExtraHours": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "nave", "shift", "ausentismoCount", "tiempoExtraHours", "createdBy"]
     }
   },
   "auth": {
@@ -45,6 +62,10 @@
     "/users/{userId}/puntos_seguimiento/{puntoSeguimientoId}": {
       "schema": { "$ref": "#/backend/entities/PuntoSeguimiento" },
       "description": "Stores tracking points for each user."
+    },
+    "/users/{userId}/registros_operativos/{registroId}": {
+      "schema": { "$ref": "#/backend/entities/RegistroOperativo" },
+      "description": "Stores operational metrics for each user locally."
     }
   }
 }

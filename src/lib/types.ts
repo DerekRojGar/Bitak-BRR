@@ -46,3 +46,15 @@ export interface Punto {
   approvedBy?: string;
   photoBase64?: string; // Fotografía local
 }
+
+export interface RegistroOperativo {
+  id: string;
+  date: string; // YYYY-MM-DD
+  nave: Nave;
+  shift: Shift;
+  ausentismoCount: number;
+  tiempoExtraHours: number;
+  notes?: string;
+  createdBy: string;
+  createdAt: string;
+}
