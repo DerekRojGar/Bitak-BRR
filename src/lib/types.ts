@@ -56,6 +56,15 @@ export interface AusentismoBreakdown {
   jefeArea: number;
 }
 
+export interface ExtraHoursBreakdown {
+  almacenista: number;
+  seguidor: number;
+  tractorista: number;
+  montacarguista: number;
+  supervisor: number;
+  jefeArea: number;
+}
+
 export interface RegistroOperativo {
   id: string;
   date: string; // YYYY-MM-DD
@@ -63,6 +72,7 @@ export interface RegistroOperativo {
   shift: Shift;
   ausentismoCount: number;
   ausentismoBreakdown?: AusentismoBreakdown;
+  extraHoursBreakdown?: ExtraHoursBreakdown;
   tiempoExtraHours: number;
   notes?: string;
   createdBy: string;

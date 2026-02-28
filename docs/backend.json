@@ -58,6 +58,17 @@
             "jefeArea": { "type": "number" }
           }
         },
+        "extraHoursBreakdown": {
+          "type": "object",
+          "properties": {
+            "almacenista": { "type": "number" },
+            "seguidor": { "type": "number" },
+            "tractorista": { "type": "number" },
+            "montacarguista": { "type": "number" },
+            "supervisor": { "type": "number" },
+            "jefeArea": { "type": "number" }
+          }
+        },
         "tiempoExtraHours": { "type": "number" },
         "notes": { "type": "string" },
         "createdBy": { "type": "string" },
