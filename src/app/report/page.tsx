@@ -15,9 +15,11 @@ import { exportPuntosToCSV } from '@/lib/export-utils';
 export default function ReportPage() {
   const { puntos, isLoaded } = usePuntosStore();
   const [isMounted, setIsMounted] = useState(false);
+  const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
+    setCurrentDate(new Date());
   }, []);
 
   const stats = useMemo(() => {
@@ -28,7 +30,6 @@ export default function ReportPage() {
       completionRate: 0 
     };
 
-    // isToday solo se ejecuta en el cliente gracias a isMounted
     const todayPuntos = puntos.filter(p => p.createdAt && isToday(parseISO(p.createdAt)));
     
     const statusCounts = {
@@ -68,7 +69,7 @@ export default function ReportPage() {
         <div>
           <h1 className="text-2xl font-bold text-primary font-headline">Reporte Diario</h1>
           <p className="text-muted-foreground text-sm">
-            {format(new Date(), "EEEE, d 'de' MMMM", { locale: es })}
+            {currentDate ? format(currentDate, "EEEE, d 'de' MMMM", { locale: es }) : "Cargando fecha..."}
           </p>
         </div>
         <Button 

@@ -13,57 +13,58 @@ import {
   disableNetwork
 } from 'firebase/firestore';
 
-// Singleton para asegurar que Firestore se inicialice solo una vez con persistencia local
-let firestoreInstance: Firestore | null = null;
-
 export function initializeFirebase() {
+  let firebaseApp: FirebaseApp;
+  
   if (!getApps().length) {
-    let firebaseApp;
     try {
-      firebaseApp = initializeApp();
-    } catch (e) {
       firebaseApp = initializeApp(firebaseConfig);
+    } catch (e) {
+      firebaseApp = getApp();
     }
-
-    return getSdks(firebaseApp);
+  } else {
+    firebaseApp = getApp();
   }
 
-  return getSdks(getApp());
+  return getSdks(firebaseApp);
 }
 
 export function getSdks(firebaseApp: FirebaseApp) {
   const auth = getAuth(firebaseApp);
+  let firestore: Firestore;
   
   if (typeof window !== "undefined") {
     const globalObj = window as any;
     
     if (!globalObj._firestoreInstance) {
       try {
-        // Inicializamos Firestore con caché persistente para almacenamiento local en el dispositivo
-        const db = initializeFirestore(firebaseApp, {
+        // Inicializamos Firestore con caché persistente
+        firestore = initializeFirestore(firebaseApp, {
           localCache: persistentLocalCache({ 
             tabManager: persistentMultipleTabManager() 
           })
         });
         
-        // CRITICAL: Desactivamos la red para que NADA se guarde en la nube
-        // Toda la información será estrictamente local en el dispositivo.
-        disableNetwork(db);
+        // CRITICAL: Modo estrictamente local
+        disableNetwork(firestore);
         
-        globalObj._firestoreInstance = db;
+        globalObj._firestoreInstance = firestore;
       } catch (e) {
-        globalObj._firestoreInstance = getFirestore(firebaseApp);
+        firestore = getFirestore(firebaseApp);
+        globalObj._firestoreInstance = firestore;
       }
+    } else {
+      firestore = globalObj._firestoreInstance;
     }
-    firestoreInstance = globalObj._firestoreInstance;
   } else {
-    firestoreInstance = getFirestore(firebaseApp);
+    // En el servidor devolvemos una instancia estándar sin persistencia
+    firestore = getFirestore(firebaseApp);
   }
 
   return {
     firebaseApp,
     auth,
-    firestore: firestoreInstance as Firestore
+    firestore: firestore
   };
 }
 
