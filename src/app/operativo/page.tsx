@@ -3,27 +3,41 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useOperativoStore } from '@/lib/operativo-store';
-import { getCurrentShift, formatShiftLabel } from '@/lib/shift-utils';
+import { getCurrentShift } from '@/lib/shift-utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Plus, Users, Clock, ArrowRight, UserCircle, Zap, Loader2, TrendingDown, Timer, Calendar, Trash2 } from 'lucide-react';
+import { Plus, Users, Clock, ArrowRight, Loader2, TrendingDown, Timer, Calendar, Trash2, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  Cell
+} from 'recharts';
 
 export default function OperativoDashboardPage() {
   const { registros, deleteRegistro, isLoaded } = useOperativoStore();
-  const [currentShift, setCurrentShift] = useState<number | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   
   useEffect(() => {
-    setCurrentShift(getCurrentShift());
     setIsMounted(true);
   }, []);
 
-  const recentRegistros = useMemo(() => {
-    return registros.slice(0, 5);
+  const chartData = useMemo(() => {
+    return registros.slice(0, 7).reverse().map(reg => ({
+      name: `${reg.nave.split(' ')[1] || reg.nave} T${reg.shift}`,
+      ausentismo: reg.ausentismoCount,
+      extra: reg.tiempoExtraHours,
+      fecha: format(parseISO(reg.date), 'dd/MM'),
+    }));
   }, [registros]);
 
   const stats = useMemo(() => {
@@ -53,7 +67,7 @@ export default function OperativoDashboardPage() {
             </div>
             <div>
               <p className="text-white/70 text-xs font-medium">Control de Personal</p>
-              <h1 className="text-white text-xl font-bold font-headline">Operativo</h1>
+              <h1 className="text-white text-xl font-bold font-headline">Ausentismo</h1>
             </div>
           </div>
           <div className="bg-white/10 text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase border border-white/20">
@@ -64,13 +78,13 @@ export default function OperativoDashboardPage() {
         <div className="grid grid-cols-2 gap-3 relative z-10">
           <Card className="bg-white/10 border-none backdrop-blur-md">
             <CardContent className="p-3 text-white">
-              <p className="text-[10px] opacity-70 font-bold uppercase">Ausentismos</p>
+              <p className="text-[10px] opacity-70 font-bold uppercase">Tot. Ausentismos</p>
               <p className="text-2xl font-bold">{stats.totalAusentismo}</p>
             </CardContent>
           </Card>
           <Card className="bg-white/10 border-none backdrop-blur-md">
             <CardContent className="p-3 text-white">
-              <p className="text-[10px] opacity-70 font-bold uppercase">Hrs Extra</p>
+              <p className="text-[10px] opacity-70 font-bold uppercase">Tot. T. Extra</p>
               <p className="text-2xl font-bold">{stats.totalTiempoExtra}</p>
             </CardContent>
           </Card>
@@ -85,9 +99,49 @@ export default function OperativoDashboardPage() {
           </Button>
         </Link>
 
+        {/* Chart Section */}
+        <section className="space-y-3">
+          <div className="flex items-center gap-2 px-1">
+            <BarChart3 className="w-5 h-5 text-indigo-700" />
+            <h2 className="text-lg font-bold text-primary font-headline">Tendencia Operativa</h2>
+          </div>
+          <Card className="shadow-sm border-none ring-1 ring-border overflow-hidden">
+            <CardContent className="p-4 pt-6">
+              <div className="h-[200px] w-full">
+                {registros.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+                      <XAxis 
+                        dataKey="name" 
+                        axisLine={false} 
+                        tickLine={false} 
+                        tick={{fontSize: 9, fontWeight: 'bold'}}
+                      />
+                      <YAxis axisLine={false} tickLine={false} tick={{fontSize: 9}} />
+                      <Tooltip 
+                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                        itemStyle={{ fontSize: '11px', fontWeight: 'bold' }}
+                      />
+                      <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                      <Bar dataKey="ausentismo" name="Ausencias" fill="#ef4444" radius={[4, 4, 0, 0]} barSize={12} />
+                      <Bar dataKey="extra" name="T. Extra" fill="#f97316" radius={[4, 4, 0, 0]} barSize={12} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex items-center justify-center h-full text-muted-foreground text-xs italic">
+                    Sin datos suficientes para graficar.
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+
         <section className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-lg font-bold text-primary font-headline">Últimos Registros</h2>
+          <div className="flex justify-between items-center px-1">
+            <h2 className="text-lg font-bold text-primary font-headline">Detalle por Nave y Turno</h2>
+            <Calendar className="w-4 h-4 text-muted-foreground" />
           </div>
 
           {!isLoaded ? (
@@ -102,58 +156,71 @@ export default function OperativoDashboardPage() {
             </Card>
           ) : (
             <div className="space-y-3">
-              {recentRegistros.map((reg) => (
+              {registros.map((reg) => (
                 <Card key={reg.id} className="overflow-hidden shadow-sm border-l-4 border-indigo-500">
                   <CardContent className="p-4">
-                    <div className="flex justify-between items-start mb-2">
+                    <div className="flex justify-between items-start mb-4">
                       <div>
+                        <div className="flex items-center gap-2 mb-0.5">
+                           <span className="text-[10px] font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded uppercase">
+                             {reg.nave}
+                           </span>
+                           <span className="text-[10px] font-black text-slate-500 bg-slate-100 px-2 py-0.5 rounded uppercase">
+                             Turno {reg.shift}
+                           </span>
+                        </div>
                         <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
                           {format(parseISO(reg.date), "EEEE, d MMM", { locale: es })}
                         </p>
-                        <h3 className="font-bold text-indigo-700">{reg.nave}</h3>
                       </div>
-                      <div className="bg-slate-100 px-2 py-0.5 rounded text-[10px] font-bold">
-                        Turno {reg.shift}
-                      </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4 mt-3">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center">
-                          <TrendingDown className="w-4 h-4 text-red-500" />
-                        </div>
-                        <div>
-                          <p className="text-[9px] text-muted-foreground uppercase font-bold">Ausentismo</p>
-                          <p className="text-sm font-bold">{reg.ausentismoCount} pers.</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-orange-50 flex items-center justify-center">
-                          <Timer className="w-4 h-4 text-orange-500" />
-                        </div>
-                        <div>
-                          <p className="text-[9px] text-muted-foreground uppercase font-bold">T. Extra</p>
-                          <p className="text-sm font-bold">{reg.tiempoExtraHours} hrs</p>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    {reg.notes && (
-                      <p className="mt-3 text-xs italic text-muted-foreground border-t pt-2">
-                        "{reg.notes}"
-                      </p>
-                    )}
-                    
-                    <div className="mt-3 flex justify-between items-center text-[9px] text-muted-foreground font-bold">
-                       <span>Por: {reg.createdBy}</span>
-                       <Button 
+                      <Button 
                          variant="ghost" 
                          size="icon" 
-                         className="h-6 w-6 text-red-300 hover:text-red-500"
+                         className="h-7 w-7 text-red-300 hover:text-red-500 hover:bg-red-50"
                          onClick={() => deleteRegistro(reg.id)}
                        >
-                         <Trash2 className="h-3 w-3" />
+                         <Trash2 className="h-4 h-4" />
                        </Button>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-3 mb-4">
+                      <div className="bg-red-50/50 p-3 rounded-xl border border-red-100 flex flex-col items-center text-center">
+                        <TrendingDown className="w-4 h-4 text-red-500 mb-1" />
+                        <span className="text-[9px] font-black text-red-600 uppercase tracking-tighter">Ausentismo</span>
+                        <span className="text-lg font-black text-red-700">{reg.ausentismoCount}</span>
+                      </div>
+                      <div className="bg-orange-50/50 p-3 rounded-xl border border-orange-100 flex flex-col items-center text-center">
+                        <Timer className="w-4 h-4 text-orange-500 mb-1" />
+                        <span className="text-[9px] font-black text-orange-600 uppercase tracking-tighter">T. Extra</span>
+                        <span className="text-lg font-black text-orange-700">{reg.tiempoExtraHours}</span>
+                      </div>
+                    </div>
+
+                    {reg.ausentismoBreakdown && (
+                      <div className="grid grid-cols-3 gap-2 p-2 bg-slate-50 rounded-lg border border-dashed mb-3">
+                        {Object.entries(reg.ausentismoBreakdown).map(([puesto, cant]) => (
+                          cant > 0 && (
+                            <div key={puesto} className="text-center">
+                              <p className="text-[8px] uppercase font-bold text-muted-foreground truncate">{puesto}</p>
+                              <p className="text-[10px] font-black text-red-600">{cant}</p>
+                            </div>
+                          )
+                        ))}
+                      </div>
+                    )}
+                    
+                    <div className="flex justify-between items-center pt-2 border-t border-indigo-50">
+                       <div className="flex items-center gap-1.5 text-[9px] font-bold text-muted-foreground">
+                         <div className="w-4 h-4 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-black text-[7px]">
+                           {reg.createdBy.charAt(0)}
+                         </div>
+                         Jefe: {reg.createdBy}
+                       </div>
+                       {reg.notes && (
+                         <span className="text-[9px] italic text-indigo-600 font-medium max-w-[60%] truncate">
+                           "{reg.notes}"
+                         </span>
+                       )}
                     </div>
                   </CardContent>
                 </Card>
@@ -165,3 +232,4 @@ export default function OperativoDashboardPage() {
     </div>
   );
 }
+
