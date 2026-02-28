@@ -37,6 +37,10 @@ const PUESTO_LABELS: Record<keyof AusentismoBreakdown, string> = {
   jefeArea: 'Jefe de Área'
 };
 
+// Local types for form state that allow empty strings
+type AbsenceFormState = Record<keyof AusentismoBreakdown, number | "">;
+type ExtraFormState = Record<keyof ExtraHoursBreakdown, number | "">;
+
 export default function NewRegistroOperativoPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -49,23 +53,23 @@ export default function NewRegistroOperativoPage() {
   const [createdBy, setCreatedBy] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Breakdown states
-  const [absences, setAbsences] = useState<AusentismoBreakdown>({
-    almacenista: 0,
-    seguidor: 0,
-    tractorista: 0,
-    montacarguista: 0,
-    supervisor: 0,
-    jefeArea: 0
+  // Breakdown states initialized as empty strings
+  const [absences, setAbsences] = useState<AbsenceFormState>({
+    almacenista: "",
+    seguidor: "",
+    tractorista: "",
+    montacarguista: "",
+    supervisor: "",
+    jefeArea: ""
   });
 
-  const [extraHours, setExtraHours] = useState<ExtraHoursBreakdown>({
-    almacenista: 0,
-    seguidor: 0,
-    tractorista: 0,
-    montacarguista: 0,
-    supervisor: 0,
-    jefeArea: 0
+  const [extraHours, setExtraHours] = useState<ExtraFormState>({
+    almacenista: "",
+    seguidor: "",
+    tractorista: "",
+    montacarguista: "",
+    supervisor: "",
+    jefeArea: ""
   });
 
   useEffect(() => {
@@ -73,17 +77,25 @@ export default function NewRegistroOperativoPage() {
   }, []);
 
   const handleAbsenceChange = (field: keyof AusentismoBreakdown, value: string) => {
-    const num = parseInt(value) || 0;
-    setAbsences(prev => ({ ...prev, [field]: num }));
+    if (value === "") {
+      setAbsences(prev => ({ ...prev, [field]: "" }));
+    } else {
+      const num = parseInt(value);
+      setAbsences(prev => ({ ...prev, [field]: isNaN(num) ? "" : num }));
+    }
   };
 
   const handleExtraChange = (field: keyof ExtraHoursBreakdown, value: string) => {
-    const num = parseFloat(value) || 0;
-    setExtraHours(prev => ({ ...prev, [field]: num }));
+    if (value === "") {
+      setExtraHours(prev => ({ ...prev, [field]: "" }));
+    } else {
+      const num = parseFloat(value);
+      setExtraHours(prev => ({ ...prev, [field]: isNaN(num) ? "" : num }));
+    }
   };
 
-  const totalAusentismo = Object.values(absences).reduce((a, b) => a + b, 0);
-  const totalExtraHours = Object.values(extraHours).reduce((a, b) => a + b, 0);
+  const totalAusentismo = Object.values(absences).reduce((a, b) => Number(a) + Number(b || 0), 0);
+  const totalExtraHours = Object.values(extraHours).reduce((a, b) => Number(a) + Number(b || 0), 0);
   const totalBalance = totalExtraHours - totalAusentismo;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -92,14 +104,25 @@ export default function NewRegistroOperativoPage() {
 
     setIsSubmitting(true);
     
+    // Normalize empty strings to 0 for storage
+    const normalizedAbsences: AusentismoBreakdown = Object.keys(absences).reduce((acc, key) => {
+      acc[key as keyof AusentismoBreakdown] = Number(absences[key as keyof AusentismoBreakdown]) || 0;
+      return acc;
+    }, {} as AusentismoBreakdown);
+
+    const normalizedExtra: ExtraHoursBreakdown = Object.keys(extraHours).reduce((acc, key) => {
+      acc[key as keyof ExtraHoursBreakdown] = Number(extraHours[key as keyof ExtraHoursBreakdown]) || 0;
+      return acc;
+    }, {} as ExtraHoursBreakdown);
+
     try {
       addRegistro({
         date,
         nave,
         shift,
         ausentismoCount: totalAusentismo,
-        ausentismoBreakdown: absences,
-        extraHoursBreakdown: extraHours,
+        ausentismoBreakdown: normalizedAbsences,
+        extraHoursBreakdown: normalizedExtra,
         tiempoExtraHours: totalExtraHours,
         notes,
         createdBy: createdBy.trim().split(' ')[0],
@@ -193,7 +216,7 @@ export default function NewRegistroOperativoPage() {
               
               <div className="space-y-3">
                 {PUESTOS.map((puesto) => {
-                  const balance = extraHours[puesto] - absences[puesto];
+                  const balance = Number(extraHours[puesto] || 0) - Number(absences[puesto] || 0);
                   return (
                     <div key={puesto} className="grid grid-cols-4 items-center gap-2">
                       <Label className="text-[10px] font-bold text-muted-foreground truncate">
@@ -205,6 +228,7 @@ export default function NewRegistroOperativoPage() {
                         value={absences[puesto]} 
                         onChange={(e) => handleAbsenceChange(puesto, e.target.value)}
                         className="h-9 text-center font-bold text-xs p-1"
+                        placeholder="0"
                       />
                       <Input 
                         type="number" 
@@ -213,6 +237,7 @@ export default function NewRegistroOperativoPage() {
                         value={extraHours[puesto]} 
                         onChange={(e) => handleExtraChange(puesto, e.target.value)}
                         className="h-9 text-center font-bold text-xs p-1"
+                        placeholder="0"
                       />
                       <div className={cn(
                         "h-9 flex items-center justify-center rounded-md font-black text-xs border shadow-inner",
