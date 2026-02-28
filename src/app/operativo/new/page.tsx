@@ -1,11 +1,10 @@
-
 "use client"
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useOperativoStore } from '@/lib/operativo-store';
 import { getCurrentShift } from '@/lib/shift-utils';
-import { Nave, Shift, AusentismoBreakdown, ExtraHoursBreakdown } from '@/lib/types';
+import { Nave, Shift, AusentismoBreakdown, ExtraHoursBreakdown, Responsable } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,7 +16,14 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
-const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109'];
+const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
+
+const RESPONSABLES: Responsable[] = [
+  'Andrea Flores', 'Arturo Sánchez', 'Benigno Rojas', 'Francisco Sánchez',
+  'Gabino Baez', 'Guadalupe Zuñiga', 'Guillermo Reyes', 'Juan Rosas',
+  'Keivin Rojas', 'Marco Bueno', 'Miguel Cuevas', 'Obed Gutiérrez',
+  'Paul Ahuatzi', 'Renato Casco', 'Todos'
+].sort() as Responsable[];
 
 const PUESTOS: (keyof AusentismoBreakdown)[] = [
   'almacenista',
@@ -50,7 +56,7 @@ export default function NewRegistroOperativoPage() {
   const [nave, setNave] = useState<Nave>('Nave 04');
   const [shift, setShift] = useState<Shift>(1);
   const [notes, setNotes] = useState('');
-  const [createdBy, setCreatedBy] = useState('');
+  const [createdBy, setCreatedBy] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Breakdown states initialized as empty strings
@@ -274,17 +280,16 @@ export default function NewRegistroOperativoPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="createdBy" className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Registrado Por</Label>
+              <Label className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Jefe en Turno</Label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="createdBy"
-                  placeholder="Ej: KEIVIN"
-                  value={createdBy}
-                  onChange={(e) => setCreatedBy(e.target.value)}
-                  className="pl-10 h-10 text-sm"
-                  required
-                />
+                <Select value={createdBy} onValueChange={setCreatedBy}>
+                  <SelectTrigger className="h-10 text-sm">
+                    <SelectValue placeholder="Selecciona el Jefe en Turno" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {RESPONSABLES.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
