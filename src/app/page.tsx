@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useMemo } from 'react';
@@ -5,9 +6,12 @@ import { usePuntosStore } from '@/lib/puntos-store';
 import { getCurrentShift, formatShiftLabel } from '@/lib/shift-utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, ListTodo, ClipboardList, Clock, ArrowRight, UserCircle, Zap, Loader2 } from 'lucide-react';
+import { Plus, ListTodo, ClipboardList, Clock, ArrowRight, UserCircle, Zap, Loader2, AlertCircle, Timer, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import PuntoCard from '@/components/PuntoCard';
+import { Nave } from '@/lib/types';
+import { startOfDay, parseISO, isBefore, isValid } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 export default function HomePage() {
   const { puntos, updatePuntoStatus, isLoaded, addFollowUp } = usePuntosStore();
@@ -15,7 +19,6 @@ export default function HomePage() {
   const [isMounted, setIsMounted] = useState(false);
   
   useEffect(() => {
-    // Realizar todos los cálculos de tiempo en el cliente para evitar hidratación
     setCurrentShift(getCurrentShift());
     setIsMounted(true);
   }, []);
@@ -25,16 +28,42 @@ export default function HomePage() {
     return puntos.filter(p => p.status !== 'Closed').slice(0, 3);
   }, [puntos, isMounted]);
 
-  const stats = useMemo(() => {
-    if (!isMounted) return { open: 0, progress: 0, closed: 0 };
-    return {
-      open: puntos.filter(p => p.status === 'Open').length,
-      progress: puntos.filter(p => p.status === 'In Progress').length,
-      closed: puntos.filter(p => p.status === 'Closed').length,
-    };
+  const naveStats = useMemo(() => {
+    if (!isMounted) return [];
+    
+    const naves: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
+    const today = startOfDay(new Date());
+
+    return naves.map(nave => {
+      const navePuntos = puntos.filter(p => p.nave === nave);
+      
+      let red = 0;
+      let yellow = 0;
+      let green = 0;
+
+      navePuntos.forEach(p => {
+        if (p.status === 'Closed') {
+          green++;
+        } else {
+          const targetDate = p.targetClosureDate ? startOfDay(parseISO(p.targetClosureDate)) : null;
+          if (targetDate && isValid(targetDate) && isBefore(targetDate, today)) {
+            red++;
+          } else {
+            yellow++;
+          }
+        }
+      });
+
+      return {
+        nave,
+        red,
+        yellow,
+        green,
+        total: navePuntos.length
+      };
+    }).filter(s => s.total > 0 || s.nave === 'Todos'); // Mostrar naves con actividad o "Todos"
   }, [puntos, isMounted]);
   
-  // Spinner de carga inicial para evitar flickering y errores de compilación
   if (!isMounted) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -129,21 +158,60 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Stats Summary */}
-        <section className="bg-card p-6 rounded-[2rem] shadow-sm border space-y-4">
-          <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground text-center">Resumen del Estado</h2>
-          <div className="grid grid-cols-3 divide-x text-center">
-            <div>
-              <p className="text-2xl font-bold text-primary">{stats.open}</p>
-              <p className="text-[10px] text-muted-foreground font-bold">ABIERTOS</p>
+        {/* Stats Summary Breakdown by Nave */}
+        <section className="bg-card p-6 rounded-[2rem] shadow-sm border space-y-4 overflow-hidden">
+          <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground text-center">Resumen por Nave</h2>
+          
+          <div className="space-y-3">
+            {/* Table Header */}
+            <div className="grid grid-cols-4 text-center text-[9px] font-bold text-muted-foreground uppercase tracking-tighter pb-2 border-b">
+              <div className="text-left">Ubicación</div>
+              <div className="flex items-center justify-center gap-1"><AlertCircle className="w-2.5 h-2.5 text-red-500" /> Vencidos</div>
+              <div className="flex items-center justify-center gap-1"><Timer className="w-2.5 h-2.5 text-yellow-500" /> Tiempo</div>
+              <div className="flex items-center justify-center gap-1"><CheckCircle2 className="w-2.5 h-2.5 text-green-500" /> Cerrados</div>
             </div>
-            <div>
-              <p className="text-2xl font-bold text-accent">{stats.progress}</p>
-              <p className="text-[10px] text-muted-foreground font-bold">PROGRESO</p>
+
+            {/* Table Body */}
+            <div className="space-y-2.5">
+              {naveStats.map((stat) => (
+                <div key={stat.nave} className="grid grid-cols-4 items-center text-center py-1">
+                  <div className="text-left text-xs font-bold text-primary truncate pr-1">
+                    {stat.nave}
+                  </div>
+                  <div className={cn(
+                    "text-sm font-bold",
+                    stat.red > 0 ? "text-red-600" : "text-muted-foreground/30"
+                  )}>
+                    {stat.red}
+                  </div>
+                  <div className={cn(
+                    "text-sm font-bold",
+                    stat.yellow > 0 ? "text-yellow-600" : "text-muted-foreground/30"
+                  )}>
+                    {stat.yellow}
+                  </div>
+                  <div className={cn(
+                    "text-sm font-bold",
+                    stat.green > 0 ? "text-green-600" : "text-muted-foreground/30"
+                  )}>
+                    {stat.green}
+                  </div>
+                </div>
+              ))}
             </div>
-            <div>
-              <p className="text-2xl font-bold text-green-600">{stats.closed}</p>
-              <p className="text-[10px] text-muted-foreground font-bold">CERRADOS</p>
+          </div>
+          
+          <div className="pt-4 mt-2 border-t flex justify-around items-center">
+            <div className="flex flex-col items-center">
+              <p className="text-xs font-bold text-primary">{puntos.length}</p>
+              <p className="text-[8px] uppercase font-bold text-muted-foreground">Total Puntos</p>
+            </div>
+            <div className="w-px h-6 bg-border" />
+            <div className="flex flex-col items-center">
+              <p className="text-xs font-bold text-green-600">
+                {puntos.filter(p => p.status === 'Closed').length}
+              </p>
+              <p className="text-[8px] uppercase font-bold text-muted-foreground">Logrados</p>
             </div>
           </div>
         </section>
