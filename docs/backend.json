@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "PuntoSeguimiento": {
@@ -19,6 +20,7 @@
         "closedAt": { "type": "string", "format": "date-time" },
         "closingComment": { "type": "string" },
         "approvedBy": { "type": "string", "description": "Nombre del administrador que aprueba el cierre." },
+        "photoBase64": { "type": "string", "description": "Fotografía capturada en base64 para almacenamiento local." },
         "followUps": {
           "type": "array",
           "description": "A list of follow-up comments on the tracking point.",

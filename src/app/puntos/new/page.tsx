@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePuntosStore } from '@/lib/puntos-store';
 import { getCurrentShift } from '@/lib/shift-utils';
@@ -11,10 +12,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sparkles, Loader2, ArrowLeft, Save, Database, User } from 'lucide-react';
+import { Sparkles, Loader2, ArrowLeft, Save, Database, User, Camera, X, RotateCcw } from 'lucide-react';
 import { suggestClosureDate } from '@/ai/flows/suggest-closure-dates';
 import Link from 'next/link';
 import { useFirebase } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
 
@@ -27,6 +30,7 @@ const RESPONSABLES: Responsable[] = [
 
 export default function NewPuntoPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const { addPunto, puntos, isLoaded } = usePuntosStore();
   const { user } = useFirebase();
   
@@ -40,9 +44,65 @@ export default function NewPuntoPage() {
   const [suggestionReason, setSuggestionReason] = useState('');
   const [currentShift, setCurrentShift] = useState<number | null>(null);
 
+  // Camera State
+  const [showCamera, setShowCamera] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
   useEffect(() => {
     setCurrentShift(getCurrentShift());
   }, []);
+
+  const startCamera = async () => {
+    setShowCamera(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: 'environment' } // Preferir cámara trasera
+      });
+      setHasCameraPermission(true);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+      toast({
+        variant: 'destructive',
+        title: 'Acceso a Cámara Denegado',
+        description: 'Por favor, habilita los permisos en tu navegador.',
+      });
+    }
+  };
+
+  const stopCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
+      tracks.forEach(track => track.stop());
+    }
+    setShowCamera(false);
+  };
+
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const context = canvasRef.current.getContext('2d');
+      if (context) {
+        // Redimensionar para optimizar almacenamiento local (máx 800px)
+        const video = videoRef.current;
+        const scale = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight));
+        canvasRef.current.width = video.videoWidth * scale;
+        canvasRef.current.height = video.videoHeight * scale;
+        
+        context.drawImage(video, 0, 0, canvasRef.current.width, canvasRef.current.height);
+        
+        // Comprimir calidad para Firestore local
+        const dataUrl = canvasRef.current.toDataURL('image/jpeg', 0.7);
+        setCapturedPhoto(dataUrl);
+        stopCamera();
+      }
+    }
+  };
 
   const handleSuggestDate = async () => {
     if (!description) return;
@@ -81,7 +141,8 @@ export default function NewPuntoPage() {
       status: 'Open',
       nave,
       responsable,
-      createdBy: createdBy.trim().split(' ')[0] // Asegurar solo primer nombre
+      createdBy: createdBy.trim().split(' ')[0], // Asegurar solo primer nombre
+      photoBase64: capturedPhoto || undefined
     });
 
     router.push('/puntos');
@@ -99,23 +160,74 @@ export default function NewPuntoPage() {
           <h1 className="text-xl font-bold font-headline text-primary">Nuevo Punto</h1>
         </div>
         <div className="flex items-center gap-1 text-[10px] text-blue-600 font-bold">
-          <Database className="h-3 w-3" /> En Línea
+          <Database className="h-3 w-3" /> Modo Local
         </div>
       </div>
 
       <Card className="shadow-md border-none ring-1 ring-border overflow-hidden">
         <CardHeader className="bg-muted/30 pb-4">
           <CardTitle className="text-base">Registro de Turno {currentShift || '...'}</CardTitle>
-          <CardDescription className="text-[11px]">Sincronización automática con la cuenta.</CardDescription>
+          <CardDescription className="text-[11px]">Los datos se guardan solo en este dispositivo.</CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
           {!isLoaded ? (
             <div className="flex flex-col items-center justify-center py-10 space-y-4">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="text-xs text-muted-foreground">Sincronizando base de datos...</p>
+              <p className="text-xs text-muted-foreground">Iniciando base de datos local...</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
+              
+              {/* Photo Section */}
+              <div className="space-y-2">
+                <Label className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Evidencia Fotográfica</Label>
+                
+                {capturedPhoto ? (
+                  <div className="relative rounded-xl overflow-hidden border-2 border-primary/20 shadow-inner group">
+                    <img src={capturedPhoto} alt="Captured" className="w-full aspect-video object-cover" />
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+                       <Button type="button" size="sm" variant="secondary" className="h-8 gap-2" onClick={() => setCapturedPhoto(null)}>
+                         <X className="h-4 w-4" /> Eliminar
+                       </Button>
+                       <Button type="button" size="sm" variant="default" className="h-8 gap-2" onClick={startCamera}>
+                         <RotateCcw className="h-4 w-4" /> Repetir
+                       </Button>
+                    </div>
+                  </div>
+                ) : showCamera ? (
+                  <div className="space-y-3">
+                    <div className="relative rounded-xl overflow-hidden bg-black aspect-video border-2 border-primary">
+                      <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-4">
+                        <Button type="button" size="icon" variant="destructive" className="h-10 w-10 rounded-full" onClick={stopCamera}>
+                          <X className="h-5 w-5" />
+                        </Button>
+                        <Button type="button" size="icon" variant="default" className="h-14 w-14 rounded-full border-4 border-white shadow-xl" onClick={capturePhoto}>
+                          <Camera className="h-6 w-6" />
+                        </Button>
+                      </div>
+                    </div>
+                    {hasCameraPermission === false && (
+                      <Alert variant="destructive">
+                        <AlertTitle>Error de Cámara</AlertTitle>
+                        <AlertDescription>No se pudo acceder a la cámara. Revisa los permisos.</AlertDescription>
+                      </Alert>
+                    )}
+                  </div>
+                ) : (
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    className="w-full h-24 border-dashed border-2 flex flex-col gap-2 text-muted-foreground hover:text-primary hover:border-primary transition-all"
+                    onClick={startCamera}
+                  >
+                    <Camera className="h-8 w-8" />
+                    <span className="text-xs font-bold uppercase">Capturar Fotografía</span>
+                  </Button>
+                )}
+                <canvas ref={canvasRef} className="hidden" />
+              </div>
+
               <div className="space-y-1.5">
                 <Label htmlFor="createdBy" className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Tu Nombre (Solo Nombre)</Label>
                 <div className="relative">
@@ -206,7 +318,7 @@ export default function NewPuntoPage() {
                 disabled={isSubmitting || !description || !targetDate || !createdBy}
               >
                 <Save className="h-4 w-4" />
-                Guardar en la Nube
+                Guardar Punto
               </Button>
             </form>
           )}

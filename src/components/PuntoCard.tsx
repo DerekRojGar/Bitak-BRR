@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Punto, PuntoStatus, FollowUp } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle, UserCheck, MessageSquarePlus, MessageCircle, ShieldCheck } from 'lucide-react';
+import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle, UserCheck, MessageSquarePlus, MessageCircle, ShieldCheck, Image as ImageIcon } from 'lucide-react';
 import { format, parseISO, isValid, isBefore, startOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogClose,
+  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -162,6 +163,26 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          
+          {/* Photo Preview if exists */}
+          {punto.photoBase64 && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <div className="relative group cursor-zoom-in rounded-xl overflow-hidden border bg-muted aspect-video">
+                  <img src={punto.photoBase64} alt="Evidencia" className="w-full h-full object-cover transition-transform group-hover:scale-105" />
+                  <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="bg-white/90 p-2 rounded-full shadow-lg">
+                      <ImageIcon className="h-5 w-5 text-primary" />
+                    </div>
+                  </div>
+                </div>
+              </DialogTrigger>
+              <DialogContent className="max-w-3xl p-1 bg-black overflow-hidden border-none">
+                <img src={punto.photoBase64} alt="Evidencia Full" className="w-full h-auto max-h-[85vh] object-contain" />
+              </DialogContent>
+            </Dialog>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <div className="flex items-center gap-2 text-xs font-medium bg-muted/50 p-2 rounded-lg">
               <MapPin className="w-3.5 h-3.5 text-primary" />

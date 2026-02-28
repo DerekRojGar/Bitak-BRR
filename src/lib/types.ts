@@ -1,3 +1,4 @@
+
 export type PuntoStatus = 'Open' | 'In Progress' | 'Closed' | 'Pending Approval';
 
 export type Shift = 1 | 2 | 3;
@@ -43,4 +44,5 @@ export interface Punto {
   closingComment?: string;
   followUps?: FollowUp[];
   approvedBy?: string;
+  photoBase64?: string; // Fotografía local
 }
