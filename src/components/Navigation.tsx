@@ -10,7 +10,7 @@ import { useAdmin } from '@/context/AdminProvider';
 
 const navItems = [
   { label: 'Bitácora', href: '/', icon: LayoutDashboard },
-  { label: 'Operativo', href: '/operativo', icon: Users },
+  { label: 'Ausentismo', href: '/operativo', icon: Users },
   { label: 'Nuevo P.', href: '/puntos/new', icon: PlusCircle },
   { label: 'Reporte', href: '/report', icon: ClipboardList },
 ];
