@@ -28,6 +28,49 @@ import {
 
 const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
 
+/**
+ * Componente personalizado para las etiquetas del eje X de la gráfica.
+ * Muestra el turno para cada barra y el nombre de la Nave centrado una sola vez.
+ */
+const CustomXAxisTick = (props: any) => {
+  const { x, y, payload } = props;
+  if (!payload || !payload.value) return null;
+
+  const parts = payload.value.split(' ');
+  const naveCode = parts[0];
+  const turno = parts[1];
+  const index = payload.index;
+
+  return (
+    <g transform={`translate(${x},${y})`}>
+      {/* Etiqueta del Turno (T1, T2, T3) */}
+      <text 
+        x={0} 
+        y={0} 
+        dy={12} 
+        textAnchor="middle" 
+        fill="#94a3b8" 
+        style={{ fontSize: '9px', fontWeight: 600, textTransform: 'uppercase' }}
+      >
+        {turno}
+      </text>
+      
+      {/* Etiqueta de la Nave (Solo en el turno T2 para agrupar visualmente) */}
+      {index % 3 === 1 && (
+        <text 
+          x={0} 
+          y={28} 
+          textAnchor="middle" 
+          fill="#4338ca" 
+          style={{ fontSize: '10px', fontWeight: 800 }}
+        >
+          {naveCode}
+        </text>
+      )}
+    </g>
+  );
+};
+
 export default function OperativoDashboardPage() {
   const { registros, deleteRegistro, isLoaded } = useOperativoStore();
   const [isMounted, setIsMounted] = useState(false);
@@ -78,7 +121,6 @@ export default function OperativoDashboardPage() {
   const chartData = useMemo(() => {
     if (registros.length === 0) return [];
     
-    // Encontrar la fecha más reciente registrada
     const latestDate = registros[0].date;
     const data: any[] = [];
     
@@ -86,12 +128,11 @@ export default function OperativoDashboardPage() {
       [1, 2, 3].forEach(shift => {
         const reg = registros.find(r => r.date === latestDate && r.nave === nave && r.shift === shift);
         data.push({
-          name: `${nave.replace('Nave ', 'N')}`,
+          naveCode: nave.replace('Nave ', 'N'),
           turno: `T${shift}`,
           fullName: `${nave.replace('Nave ', 'N')} T${shift}`,
           ausentismo: reg ? reg.ausentismoCount : 0,
           extra: reg ? reg.tiempoExtraHours : 0,
-          fecha: format(parseISO(latestDate), 'dd/MM'),
         });
       });
     });
@@ -171,7 +212,7 @@ export default function OperativoDashboardPage() {
           </TabsList>
 
           <TabsContent value="general" className="space-y-6">
-            {/* Chart Section - Show 3 shifts for all naves */}
+            {/* Chart Section */}
             <section className="space-y-3">
               <div className="flex items-center gap-2 px-1">
                 <BarChart3 className="w-5 h-5 text-indigo-700" />
@@ -189,30 +230,33 @@ export default function OperativoDashboardPage() {
                     </span>
                   </div>
                 </CardHeader>
-                <CardContent className="p-4 pt-4">
-                  <div className="h-[250px] w-full">
+                <CardContent className="p-2 pt-6">
+                  <div className="h-[280px] w-full">
                     {registros.length > 0 ? (
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={chartData} margin={{ top: 10, right: 10, left: -25, bottom: 20 }}>
+                        <BarChart data={chartData} margin={{ top: 10, right: 10, left: -30, bottom: 40 }}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                           <XAxis 
                             dataKey="fullName" 
                             axisLine={false} 
                             tickLine={false} 
                             interval={0}
-                            tick={{fontSize: 7, fontWeight: 700, fill: '#64748b'}}
-                            angle={-45}
-                            textAnchor="end"
-                            height={50}
+                            tick={<CustomXAxisTick />}
+                            height={60}
                           />
-                          <YAxis axisLine={false} tickLine={false} tick={{fontSize: 9, fill: '#94a3b8'}} />
+                          <YAxis 
+                            axisLine={false} 
+                            tickLine={false} 
+                            tick={{fontSize: 9, fill: '#94a3b8', fontWeight: 600}} 
+                          />
                           <Tooltip 
                             cursor={{fill: '#f8fafc'}}
                             contentStyle={{ 
                               borderRadius: '12px', 
                               border: '1px solid #e2e8f0', 
                               boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
-                              fontSize: '11px'
+                              fontSize: '11px',
+                              fontWeight: 'bold'
                             }}
                           />
                           <Bar 
@@ -220,14 +264,14 @@ export default function OperativoDashboardPage() {
                             name="Ausencias" 
                             fill="#ef4444" 
                             radius={[2, 2, 0, 0]} 
-                            barSize={6} 
+                            barSize={7} 
                           />
                           <Bar 
                             dataKey="extra" 
                             name="Tiempo Extra" 
                             fill="#f97316" 
                             radius={[2, 2, 0, 0]} 
-                            barSize={6} 
+                            barSize={7} 
                           />
                         </BarChart>
                       </ResponsiveContainer>
