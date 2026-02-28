@@ -135,7 +135,7 @@ export default function NewRegistroOperativoPage() {
       <Card className="shadow-md border-none ring-1 ring-border">
         <CardHeader className="bg-indigo-50/50 pb-4">
           <CardTitle className="text-base">Métricas por Puesto</CardTitle>
-          <CardDescription className="text-[11px]">Control de ausentismo y horas extra cubiertas.</CardDescription>
+          <CardDescription className="text-[11px]">Control de ausentismo y tiempo extra cubierto.</CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -233,7 +233,7 @@ export default function NewRegistroOperativoPage() {
                   <span className="text-base font-black text-red-700">{totalAusentismo}</span>
                 </div>
                 <div className="flex justify-between items-center px-1">
-                  <span className="text-[10px] font-bold text-orange-600 uppercase">Total Horas Extra:</span>
+                  <span className="text-[10px] font-bold text-orange-600 uppercase">Total Tiempo Extra:</span>
                   <span className="text-base font-black text-orange-700">{totalExtraHours}</span>
                 </div>
                 <div className="flex justify-between items-center px-1 pt-1 border-t border-indigo-100">
