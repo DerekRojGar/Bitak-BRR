@@ -16,7 +16,7 @@ import { ArrowLeft, Save, Users, Calendar as CalendarIcon, Clock, User } from 'l
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 
-const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102'];
+const NAVES: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109'];
 
 export default function NewRegistroOperativoPage() {
   const router = useRouter();

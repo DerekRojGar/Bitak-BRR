@@ -13,7 +13,7 @@
         "shift": { "type": "number" },
         "targetClosureDate": { "type": "string", "format": "date" },
         "status": { "type": "string", "enum": ["Open", "In Progress", "Closed", "Pending Approval"] },
-        "nave": { "type": "string", "enum": ["Nave 04", "Nave 84", "Nave 81", "Nave 102", "Todos"] },
+        "nave": { "type": "string", "enum": ["Nave 04", "Nave 84", "Nave 81", "Nave 102", "Nave 103", "Nave 109", "Todos"] },
         "responsable": { "type": "string" },
         "createdBy": { "type": "string", "description": "Primer nombre de quien registra el punto." },
         "closedBy": { "type": "string", "description": "Primer nombre de quien cierra el punto." },
@@ -44,7 +44,7 @@
       "properties": {
         "id": { "type": "string" },
         "date": { "type": "string", "format": "date" },
-        "nave": { "type": "string", "enum": ["Nave 04", "Nave 84", "Nave 81", "Nave 102", "Todos"] },
+        "nave": { "type": "string", "enum": ["Nave 04", "Nave 84", "Nave 81", "Nave 102", "Nave 103", "Nave 109", "Todos"] },
         "shift": { "type": "number" },
         "ausentismoCount": { "type": "number" },
         "tiempoExtraHours": { "type": "number" },

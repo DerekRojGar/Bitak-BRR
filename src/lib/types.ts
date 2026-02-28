@@ -3,7 +3,7 @@ export type PuntoStatus = 'Open' | 'In Progress' | 'Closed' | 'Pending Approval'
 
 export type Shift = 1 | 2 | 3;
 
-export type Nave = 'Nave 04' | 'Nave 84' | 'Nave 81' | 'Nave 102' | 'Todos';
+export type Nave = 'Nave 04' | 'Nave 84' | 'Nave 81' | 'Nave 102' | 'Nave 103' | 'Nave 109' | 'Todos';
 
 export type Responsable = 
   | 'Andrea Flores'

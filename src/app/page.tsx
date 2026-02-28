@@ -31,7 +31,7 @@ export default function HomePage() {
   const naveStats = useMemo(() => {
     if (!isMounted) return [];
     
-    const naves: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
+    const naves: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
     const today = startOfDay(new Date());
 
     return naves.map(nave => {

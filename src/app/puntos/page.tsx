@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 
 type TrafficStatus = 'Red' | 'Yellow' | 'Green';
 
-const NAVE_OPTIONS: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Todos'];
+const NAVE_OPTIONS: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
 const TRAFFIC_OPTIONS: { value: TrafficStatus; label: string; icon: any; color: string }[] = [
   { value: 'Red', label: 'Vencidos', icon: AlertCircle, color: 'text-red-600' },
   { value: 'Yellow', label: 'En Tiempo', icon: Timer, color: 'text-yellow-600' },
