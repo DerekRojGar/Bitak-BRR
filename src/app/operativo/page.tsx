@@ -1,11 +1,10 @@
-
 "use client"
 
 import { useState, useEffect, useMemo } from 'react';
 import { useOperativoStore } from '@/lib/operativo-store';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Plus, Users, Clock, ArrowRight, Loader2, TrendingDown, Timer, Calendar, Trash2, BarChart3, Filter, LayoutGrid, List, ChevronRight } from 'lucide-react';
+import { Plus, Users, Clock, ArrowRight, Loader2, TrendingDown, Timer, Calendar, Trash2, BarChart3, Filter, LayoutGrid, List, ChevronRight, FileSpreadsheet } from 'lucide-react';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -14,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Nave } from '@/lib/types';
+import { exportOperativoToCSV } from '@/lib/export-utils';
 import {
   BarChart,
   Bar,
@@ -146,6 +146,10 @@ export default function OperativoDashboardPage() {
     return { totalAusentismo, totalTiempoExtra };
   }, [registros]);
 
+  const handleExportExcel = () => {
+    exportOperativoToCSV(registros);
+  };
+
   if (!isMounted) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -170,8 +174,19 @@ export default function OperativoDashboardPage() {
               <h1 className="text-white text-xl font-bold font-headline">Ausentismo</h1>
             </div>
           </div>
-          <div className="bg-white/10 text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase border border-white/20">
-             Local
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleExportExcel}
+              className="h-8 w-8 p-0 bg-white/10 text-white hover:bg-white/20 border border-white/20 rounded-full"
+              disabled={registros.length === 0}
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+            </Button>
+            <div className="bg-white/10 text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase border border-white/20">
+               Local
+            </div>
           </div>
         </div>
 

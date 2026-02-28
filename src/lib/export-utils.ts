@@ -1,4 +1,4 @@
-import { Punto } from './types';
+import { Punto, RegistroOperativo } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
 
 /**
@@ -108,6 +108,71 @@ export function exportPuntosToCSV(puntos: Punto[]) {
   const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
   link.setAttribute('href', url);
   link.setAttribute('download', `Bitacora_PuntoFijo_Historico_${timestamp}.csv`);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+/**
+ * Exporta los registros operativos (Ausentismo y Tiempo Extra) a formato CSV.
+ */
+export function exportOperativoToCSV(registros: RegistroOperativo[]) {
+  if (!registros || registros.length === 0) return;
+
+  const headers = [
+    'ID Registro', 'Fecha', 'Nave', 'Turno', 'Jefe en Turno',
+    'Ausentismo Total', 'A. Almacenista', 'A. Seguidor', 'A. Tractorista', 'A. Montacarguista', 'A. Supervisor', 'A. Jefe Area',
+    'Tiempo Extra Total', 'E. Almacenista', 'E. Seguidor', 'E. Tractorista', 'E. Montacarguista', 'E. Supervisor', 'E. Jefe Area',
+    'Balance Final', 'Notas/Observaciones', 'Fecha de Registro'
+  ];
+
+  const rows = registros.map(r => {
+    const ab = r.ausentismoBreakdown || { almacenista: 0, seguidor: 0, tractorista: 0, montacarguista: 0, supervisor: 0, jefeArea: 0 };
+    const eb = r.extraHoursBreakdown || { almacenista: 0, seguidor: 0, tractorista: 0, montacarguista: 0, supervisor: 0, jefeArea: 0 };
+    const balance = r.tiempoExtraHours - r.ausentismoCount;
+
+    const rowValues = [
+      r.id,
+      r.date,
+      r.nave,
+      `Turno ${r.shift}`,
+      r.createdBy,
+      r.ausentismoCount,
+      ab.almacenista,
+      ab.seguidor,
+      ab.tractorista,
+      ab.montacarguista,
+      ab.supervisor,
+      ab.jefeArea,
+      r.tiempoExtraHours,
+      eb.almacenista,
+      eb.seguidor,
+      eb.tractorista,
+      eb.montacarguista,
+      eb.supervisor,
+      eb.jefeArea,
+      balance,
+      r.notes || '',
+      r.createdAt ? format(parseISO(r.createdAt), 'yyyy-MM-dd HH:mm') : ''
+    ];
+
+    return rowValues.map(escapeCsvValue).join(',');
+  });
+
+  const csvContent = [
+    headers.map(escapeCsvValue).join(','),
+    ...rows
+  ].join('\n');
+
+  const BOM = '\uFEFF';
+  const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  
+  const link = document.createElement('a');
+  const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `Reporte_Ausentismo_Operativo_${timestamp}.csv`);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
