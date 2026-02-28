@@ -2,9 +2,9 @@ import { Punto, RegistroOperativo } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
 
 /**
- * Escapes a value for use in a CSV file, according to RFC 4180.
- * - Encloses fields in double quotes if they contain commas, newlines, or double quotes.
- * - Escapes double quotes within the field by doubling them.
+ * Escapa un valor para su uso en un archivo CSV, siguiendo el estándar RFC 4180.
+ * - Enclava los campos en comillas dobles si contienen comas, saltos de línea o comillas.
+ * - Escapa las comillas dobles duplicándolas.
  */
 const escapeCsvValue = (value: string | number | null | undefined): string => {
   if (value === null || value === undefined) {
@@ -12,7 +12,7 @@ const escapeCsvValue = (value: string | number | null | undefined): string => {
   }
   const stringValue = String(value);
   
-  if (/[",\n]/.test(stringValue)) {
+  if (/[",\n\r]/.test(stringValue)) {
     return `"${stringValue.replace(/"/g, '""')}"`;
   }
   
@@ -21,7 +21,7 @@ const escapeCsvValue = (value: string | number | null | undefined): string => {
 
 /**
  * Convierte un array de puntos a formato CSV optimizado para Microsoft Excel.
- * Incluye la instrucción 'sep=,' para asegurar que Excel reconozca la coma como separador automáticamente.
+ * Utiliza sep=, y BOM para asegurar apertura directa.
  */
 export function exportPuntosToCSV(puntos: Punto[]) {
   if (!puntos || puntos.length === 0) return;
@@ -95,13 +95,14 @@ export function exportPuntosToCSV(puntos: Punto[]) {
     return rowValues.map(escapeCsvValue).join(',');
   });
 
-  // 'sep=,' le indica a Excel explícitamente el delimitador a usar
+  // 'sep=,' indica a Excel el delimitador. Usamos \r\n para compatibilidad total con Windows/Excel.
   const csvContent = [
     'sep=,',
     headers.map(escapeCsvValue).join(','),
     ...rows
-  ].join('\n');
+  ].join('\r\n');
 
+  // El BOM \uFEFF fuerza a Excel a leerlo como UTF-8 (acentos y ñ)
   const BOM = '\uFEFF';
   const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -109,7 +110,7 @@ export function exportPuntosToCSV(puntos: Punto[]) {
   const link = document.createElement('a');
   const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
   link.setAttribute('href', url);
-  link.setAttribute('download', `Bitacora_PuntoFijo_Historico_${timestamp}.csv`);
+  link.setAttribute('download', `Bitacora_PuntoFijo_${timestamp}.csv`);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
@@ -117,7 +118,7 @@ export function exportPuntosToCSV(puntos: Punto[]) {
 }
 
 /**
- * Exporta los registros operativos (Ausentismo y Tiempo Extra) a formato CSV optimizado para Excel.
+ * Exporta los registros operativos a formato CSV optimizado para Excel con sep=, y BOM.
  */
 export function exportOperativoToCSV(registros: RegistroOperativo[]) {
   if (!registros || registros.length === 0) return;
@@ -162,12 +163,11 @@ export function exportOperativoToCSV(registros: RegistroOperativo[]) {
     return rowValues.map(escapeCsvValue).join(',');
   });
 
-  // 'sep=,' asegura compatibilidad inmediata con Excel
   const csvContent = [
     'sep=,',
     headers.map(escapeCsvValue).join(','),
     ...rows
-  ].join('\n');
+  ].join('\r\n');
 
   const BOM = '\uFEFF';
   const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
@@ -176,7 +176,7 @@ export function exportOperativoToCSV(registros: RegistroOperativo[]) {
   const link = document.createElement('a');
   const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
   link.setAttribute('href', url);
-  link.setAttribute('download', `Reporte_Ausentismo_Operativo_${timestamp}.csv`);
+  link.setAttribute('download', `Reporte_Ausentismo_${timestamp}.csv`);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
