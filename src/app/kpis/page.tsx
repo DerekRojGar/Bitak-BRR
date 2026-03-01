@@ -7,23 +7,25 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { BarChart3, Loader2, Save, Info, AlertTriangle, CheckCircle2, Target } from 'lucide-react';
+import { BarChart3, Loader2, Save, Info, Target, LayoutGrid } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
-const DEFAULT_NAVE_04 = {
-  nave: 'Nave 04',
-  verde: '300 a 250',
-  amarillo: '245 a 220',
-  rojo: '230 a 200'
-};
+const DEFAULT_KPIS = [
+  { nave: 'Nave 04', verde: '300 a 250', amarillo: '245 a 220', rojo: '230 a 200' },
+  { nave: 'Nave 84', verde: '450 a 350', amarillo: '349 a 273', rojo: '272' },
+  { nave: 'Nave 82', verde: '300 a 250', amarillo: '245 a 220', rojo: '230 a 200' },
+  { nave: 'Nave 101', verde: '194 a 126', amarillo: '125 a 69', rojo: '68' },
+  { nave: 'Nave 109', verde: '40 a 26', amarillo: '25 a 14', rojo: '13' }
+];
 
 export default function KpiDashboardPage() {
   const { kpis, updateKpi, isLoaded } = useKpiStore();
   const { toast } = useToast();
   const [isMounted, setIsMounted] = useState(false);
   
-  // Local state for editing Nave 04
-  const [nave04Data, setNave04Data] = useState(DEFAULT_NAVE_04);
+  // Local state for editing all naves
+  const [localData, setLocalData] = useState(DEFAULT_KPIS);
 
   useEffect(() => {
     setIsMounted(true);
@@ -31,27 +33,37 @@ export default function KpiDashboardPage() {
 
   useEffect(() => {
     if (isLoaded && kpis.length > 0) {
-      const nave04 = kpis.find(k => k.nave === 'Nave 04');
-      if (nave04) {
-        setNave04Data({
-          nave: 'Nave 04',
-          verde: nave04.verde,
-          amarillo: nave04.amarillo,
-          rojo: nave04.rojo
-        });
-      }
+      const mergedData = DEFAULT_KPIS.map(def => {
+        const stored = kpis.find(k => k.nave === def.nave);
+        return stored ? {
+          nave: stored.nave,
+          verde: stored.verde,
+          amarillo: stored.amarillo,
+          rojo: stored.rojo
+        } : def;
+      });
+      setLocalData(mergedData);
     }
   }, [kpis, isLoaded]);
 
-  const handleSave = (nave: string, data: typeof DEFAULT_NAVE_04) => {
-    updateKpi(nave, {
-      verde: data.verde,
-      amarillo: data.amarillo,
-      rojo: data.rojo
+  const handleInputChange = (index: number, field: 'verde' | 'amarillo' | 'rojo', value: string) => {
+    const newData = [...localData];
+    newData[index][field] = value;
+    setLocalData(newData);
+  };
+
+  const handleSaveAll = () => {
+    localData.forEach(item => {
+      updateKpi(item.nave, {
+        verde: item.verde,
+        amarillo: item.amarillo,
+        rojo: item.rojo
+      });
     });
+    
     toast({
-      title: "KPI Actualizado",
-      description: `Los rangos para ${nave} se han guardado localmente.`,
+      title: "Configuración Guardada",
+      description: "Todos los rangos de KPI se han actualizado localmente.",
     });
   };
 
@@ -82,77 +94,78 @@ export default function KpiDashboardPage() {
 
       <div className="px-6 -mt-8 relative z-20 space-y-6">
         <section className="space-y-4">
-          <div className="flex items-center gap-2 px-1">
-            <Target className="w-5 h-5 text-indigo-700" />
-            <h2 className="text-lg font-bold text-primary font-headline">Zonas Logística</h2>
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
+              <Target className="w-5 h-5 text-indigo-700" />
+              <h2 className="text-lg font-bold text-primary font-headline">Zonas Logística</h2>
+            </div>
+            <Button 
+              onClick={handleSaveAll}
+              size="sm"
+              className="h-8 bg-indigo-700 hover:bg-indigo-800 text-[10px] font-bold gap-2 rounded-lg"
+            >
+              <Save className="w-3.5 h-3.5" />
+              Guardar Todo
+            </Button>
           </div>
 
-          {/* Nave 04 KPI Card */}
-          <Card className="shadow-md border-none ring-1 ring-border overflow-hidden">
-            <CardHeader className="bg-slate-50 border-b pb-4">
-              <div className="flex justify-between items-center">
-                <CardTitle className="text-sm font-black text-indigo-700 uppercase tracking-tight">Nave 04</CardTitle>
-                <div className="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded text-[10px] font-bold">CONFIGURABLE</div>
+          {/* Consolidated KPI Card */}
+          <Card className="shadow-md border-none ring-1 ring-border overflow-hidden bg-white">
+            <CardHeader className="bg-slate-50 border-b py-4">
+              <div className="flex items-center gap-2">
+                <LayoutGrid className="w-4 h-4 text-indigo-600" />
+                <CardTitle className="text-sm font-black text-indigo-700 uppercase tracking-tight">Matriz de Desempeño</CardTitle>
               </div>
-              <CardDescription className="text-[10px]">Define los rangos de semaforización para el desempeño.</CardDescription>
+              <CardDescription className="text-[10px]">Configura los umbrales de semaforización por ubicación.</CardDescription>
             </CardHeader>
-            <CardContent className="p-5 space-y-5">
-              
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className="w-2 h-2 rounded-full bg-green-500 shadow-sm shadow-green-200" />
-                    <Label className="text-[10px] font-black uppercase text-green-700">Rango Verde (Excelente)</Label>
-                  </div>
-                  <Input 
-                    value={nave04Data.verde} 
-                    onChange={(e) => setNave04Data({...nave04Data, verde: e.target.value})}
-                    placeholder="Ej: 300 a 250"
-                    className="h-9 text-xs border-green-100 bg-green-50/30 focus-visible:ring-green-500"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className="w-2 h-2 rounded-full bg-yellow-400 shadow-sm shadow-yellow-100" />
-                    <Label className="text-[10px] font-black uppercase text-yellow-700">Rango Amarillo (Regular)</Label>
-                  </div>
-                  <Input 
-                    value={nave04Data.amarillo} 
-                    onChange={(e) => setNave04Data({...nave04Data, amarillo: e.target.value})}
-                    placeholder="Ej: 245 a 220"
-                    className="h-9 text-xs border-yellow-100 bg-yellow-50/30 focus-visible:ring-yellow-500"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className="w-2 h-2 rounded-full bg-red-500 shadow-sm shadow-red-200" />
-                    <Label className="text-[10px] font-black uppercase text-red-700">Rango Rojo (Crítico)</Label>
-                  </div>
-                  <Input 
-                    value={nave04Data.rojo} 
-                    onChange={(e) => setNave04Data({...nave04Data, rojo: e.target.value})}
-                    placeholder="Ej: 230 a 200"
-                    className="h-9 text-xs border-red-100 bg-red-50/30 focus-visible:ring-red-500"
-                  />
-                </div>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50/50 border-b">
+                      <th className="p-3 text-[9px] font-black uppercase text-indigo-900">Nave</th>
+                      <th className="p-3 text-[9px] font-black uppercase text-green-600">Verde</th>
+                      <th className="p-3 text-[9px] font-black uppercase text-yellow-600">Amarillo</th>
+                      <th className="p-3 text-[9px] font-black uppercase text-red-600">Rojo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {localData.map((item, idx) => (
+                      <tr key={item.nave} className="hover:bg-slate-50/50 transition-colors">
+                        <td className="p-3 text-[11px] font-black text-indigo-700">{item.nave}</td>
+                        <td className="p-2">
+                          <Input 
+                            value={item.verde} 
+                            onChange={(e) => handleInputChange(idx, 'verde', e.target.value)}
+                            className="h-8 text-[10px] p-2 border-green-100 bg-green-50/30 font-bold focus-visible:ring-green-500"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <Input 
+                            value={item.amarillo} 
+                            onChange={(e) => handleInputChange(idx, 'amarillo', e.target.value)}
+                            className="h-8 text-[10px] p-2 border-yellow-100 bg-yellow-50/30 font-bold focus-visible:ring-yellow-500"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <Input 
+                            value={item.rojo} 
+                            onChange={(e) => handleInputChange(idx, 'rojo', e.target.value)}
+                            className="h-8 text-[10px] p-2 border-red-100 bg-red-50/30 font-bold focus-visible:ring-red-500"
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-
-              <Button 
-                onClick={() => handleSave('Nave 04', nave04Data)}
-                className="w-full h-10 bg-indigo-700 hover:bg-indigo-800 text-xs font-bold gap-2 rounded-xl"
-              >
-                <Save className="w-4 h-4" />
-                Actualizar Nave 04
-              </Button>
             </CardContent>
           </Card>
 
           <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 flex gap-3 items-start">
             <Info className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
             <p className="text-[11px] text-muted-foreground leading-snug">
-              Los valores ingresados aquí se utilizan para la semaforización automática en los reportes de productividad. Estos datos son persistentes en tu dispositivo local.
+              Esta matriz centraliza los objetivos de productividad. Los valores se utilizan para automatizar los reportes de turno y son persistentes únicamente en este dispositivo.
             </p>
           </div>
         </section>
