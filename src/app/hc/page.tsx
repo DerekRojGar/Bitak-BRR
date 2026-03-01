@@ -328,35 +328,35 @@ export default function HeadcountDashboardPage() {
 
                       return (
                         <tr key={pos} className="hover:bg-slate-50/50 transition-colors">
-                          <td className="p-3 text-[10px] font-bold text-slate-700 leading-tight w-[30%]">{pos}</td>
-                          <td className="p-2 w-[25%]">
+                          <td className="p-2 text-[9px] font-bold text-slate-700 leading-tight w-[30%]">{pos}</td>
+                          <td className="p-1 w-[25%]">
                              <div className="flex items-center justify-center">
-                                <Input type="number" placeholder="T1" value={posData?.debe?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't1', e.target.value)} className="h-8 text-center text-[10px] p-1 border-0 bg-transparent font-bold text-blue-700 focus-visible:ring-blue-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
-                                <span className="text-slate-400 mx-1">-</span>
-                                <Input type="number" placeholder="T2" value={posData?.debe?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't2', e.target.value)} className="h-8 text-center text-[10px] p-1 border-0 bg-transparent font-bold text-blue-700 focus-visible:ring-blue-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
-                                <span className="text-slate-400 mx-1">-</span>
-                                <Input type="number" placeholder="T3" value={posData?.debe?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't3', e.target.value)} className="h-8 text-center text-[10px] p-1 border-0 bg-transparent font-bold text-blue-700 focus-visible:ring-blue-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
+                                <Input type="number" placeholder="T1" value={posData?.debe?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't1', e.target.value)} className="h-7 text-center text-[9px] p-1 border-0 bg-transparent font-bold text-blue-700 focus-visible:ring-blue-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
+                                <span className="text-slate-400 mx-0.5">-</span>
+                                <Input type="number" placeholder="T2" value={posData?.debe?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't2', e.target.value)} className="h-7 text-center text-[9px] p-1 border-0 bg-transparent font-bold text-blue-700 focus-visible:ring-blue-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
+                                <span className="text-slate-400 mx-0.5">-</span>
+                                <Input type="number" placeholder="T3" value={posData?.debe?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't3', e.target.value)} className="h-7 text-center text-[9px] p-1 border-0 bg-transparent font-bold text-blue-700 focus-visible:ring-blue-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
                              </div>
                           </td>
-                          <td className="p-2 w-[25%]">
+                          <td className="p-1 w-[25%]">
                              <div className="flex items-center justify-center">
-                                <Input type="number" placeholder="T1" value={posData?.es?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't1', e.target.value)} className="h-8 text-center text-[10px] p-1 border-0 bg-transparent font-bold text-indigo-700 focus-visible:ring-indigo-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
-                                <span className="text-slate-400 mx-1">-</span>
-                                <Input type="number" placeholder="T2" value={posData?.es?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't2', e.target.value)} className="h-8 text-center text-[10px] p-1 border-0 bg-transparent font-bold text-indigo-700 focus-visible:ring-indigo-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
-                                <span className="text-slate-400 mx-1">-</span>
-                                <Input type="number" placeholder="T3" value={posData?.es?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't3', e.target.value)} className="h-8 text-center text-[10px] p-1 border-0 bg-transparent font-bold text-indigo-700 focus-visible:ring-indigo-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
+                                <Input type="number" placeholder="T1" value={posData?.es?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't1', e.target.value)} className="h-7 text-center text-[9px] p-1 border-0 bg-transparent font-bold text-indigo-700 focus-visible:ring-indigo-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
+                                <span className="text-slate-400 mx-0.5">-</span>
+                                <Input type="number" placeholder="T2" value={posData?.es?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't2', e.target.value)} className="h-7 text-center text-[9px] p-1 border-0 bg-transparent font-bold text-indigo-700 focus-visible:ring-indigo-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
+                                <span className="text-slate-400 mx-0.5">-</span>
+                                <Input type="number" placeholder="T3" value={posData?.es?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't3', e.target.value)} className="h-7 text-center text-[9px] p-1 border-0 bg-transparent font-bold text-indigo-700 focus-visible:ring-indigo-500 w-full min-w-0 focus-visible:ring-1 focus-visible:ring-offset-0 rounded-sm" />
                              </div>
                           </td>
                           <td className="p-2 w-[20%] text-center">
-                            <div className="h-8 flex items-center justify-center text-[11px] font-black">
+                            <div className="h-7 flex items-center justify-center text-[10px] font-black">
                               <span className={cn(diferenciaT1 < 0 ? "text-red-600" : diferenciaT1 > 0 ? "text-green-600" : "text-slate-500")}>
                                 {diferenciaT1 > 0 ? `+${diferenciaT1}` : diferenciaT1}
                               </span>
-                              <span className="text-slate-400 mx-1">-</span>
+                              <span className="text-slate-400 mx-0.5">-</span>
                               <span className={cn(diferenciaT2 < 0 ? "text-red-600" : diferenciaT2 > 0 ? "text-green-600" : "text-slate-500")}>
                                 {diferenciaT2 > 0 ? `+${diferenciaT2}` : diferenciaT2}
                               </span>
-                              <span className="text-slate-400 mx-1">-</span>
+                              <span className="text-slate-400 mx-0.5">-</span>
                               <span className={cn(diferenciaT3 < 0 ? "text-red-600" : diferenciaT3 > 0 ? "text-green-600" : "text-slate-500")}>
                                 {diferenciaT3 > 0 ? `+${diferenciaT3}` : diferenciaT3}
                               </span>
@@ -368,9 +368,9 @@ export default function HeadcountDashboardPage() {
                   </tbody>
                   <tfoot className="bg-slate-100 border-t-2 border-slate-300">
                     <tr className="border-t">
-                      <td className="p-3 text-[10px] font-black text-slate-900 uppercase">Totales x Turno</td>
+                      <td className="p-2 text-[9px] font-black text-slate-900 uppercase">Totales x Turno</td>
                       <td className="p-2 text-center">
-                         <div className="h-8 flex items-center justify-center text-[11px] font-black">
+                         <div className="h-7 flex items-center justify-center text-[10px] font-black">
                            <span className="text-blue-700">{shiftTotals.debe.t1}</span>
                            <span className="text-slate-400 mx-1">-</span>
                            <span className="text-blue-700">{shiftTotals.debe.t2}</span>
@@ -379,7 +379,7 @@ export default function HeadcountDashboardPage() {
                          </div>
                       </td>
                       <td className="p-2 text-center">
-                         <div className="h-8 flex items-center justify-center text-[11px] font-black">
+                         <div className="h-7 flex items-center justify-center text-[10px] font-black">
                            <span className="text-indigo-700">{shiftTotals.es.t1}</span>
                            <span className="text-slate-400 mx-1">-</span>
                            <span className="text-indigo-700">{shiftTotals.es.t2}</span>
@@ -388,7 +388,7 @@ export default function HeadcountDashboardPage() {
                          </div>
                       </td>
                       <td className="p-2 text-center">
-                        <div className="h-8 flex items-center justify-center text-[11px] font-black">
+                        <div className="h-7 flex items-center justify-center text-[10px] font-black">
                           <span className={cn(shiftTotals.diferencia.t1 < 0 ? "text-red-700" : shiftTotals.diferencia.t1 > 0 ? "text-green-700" : "text-slate-600")}>
                             {shiftTotals.diferencia.t1 > 0 ? `+${shiftTotals.diferencia.t1}` : shiftTotals.diferencia.t1}
                           </span>
@@ -404,12 +404,12 @@ export default function HeadcountDashboardPage() {
                       </td>
                     </tr>
                     <tr className="bg-slate-200 border-t-2 border-slate-300">
-                      <td className="p-3 text-[10px] font-black text-slate-900 uppercase">Total General</td>
-                      <td className="p-3 text-lg font-black text-center text-blue-700">{shiftTotals.grandTotal.debe}</td>
-                      <td className="p-3 text-lg font-black text-center text-indigo-700">{shiftTotals.grandTotal.es}</td>
-                      <td className="p-3 text-center">
+                      <td className="p-2 text-[9px] font-black text-slate-900 uppercase">Total General</td>
+                      <td className="p-2 text-base font-black text-center text-blue-700">{shiftTotals.grandTotal.debe}</td>
+                      <td className="p-2 text-base font-black text-center text-indigo-700">{shiftTotals.grandTotal.es}</td>
+                      <td className="p-2 text-center">
                         <div className={cn(
-                          "h-10 flex items-center justify-center rounded-lg font-black text-xl border",
+                          "h-9 flex items-center justify-center rounded-lg font-black text-lg border",
                           shiftTotals.grandTotal.diferencia < 0 ? "bg-red-200 text-red-800 border-red-300" : 
                           shiftTotals.grandTotal.diferencia > 0 ? "bg-green-200 text-green-800 border-green-300" : 
                           "bg-slate-300 text-slate-700 border-slate-400"
