@@ -360,31 +360,37 @@ export default function HeadcountDashboardPage() {
                   <tfoot className="bg-slate-100 border-t-2 border-slate-300">
                     <tr className="border-t">
                       <td className="p-3 text-[10px] font-black text-slate-900 uppercase">Totales x Turno</td>
-                      <td className="p-2">
-                         <div className="grid grid-cols-3 gap-1">
-                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-blue-100 text-blue-700 border border-blue-200">{shiftTotals.debe.t1}</div>
-                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-blue-100 text-blue-700 border border-blue-200">{shiftTotals.debe.t2}</div>
-                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-blue-100 text-blue-700 border border-blue-200">{shiftTotals.debe.t3}</div>
+                      <td className="p-2 text-center">
+                         <div className="h-8 flex items-center justify-center text-[11px] font-black">
+                           <span className="text-blue-700">{shiftTotals.debe.t1}</span>
+                           <span className="text-slate-400 mx-1">-</span>
+                           <span className="text-blue-700">{shiftTotals.debe.t2}</span>
+                           <span className="text-slate-400 mx-1">-</span>
+                           <span className="text-blue-700">{shiftTotals.debe.t3}</span>
                          </div>
                       </td>
-                      <td className="p-2">
-                         <div className="grid grid-cols-3 gap-1">
-                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-indigo-100 text-indigo-700 border border-indigo-200">{shiftTotals.es.t1}</div>
-                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-indigo-100 text-indigo-700 border border-indigo-200">{shiftTotals.es.t2}</div>
-                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-indigo-100 text-indigo-700 border border-indigo-200">{shiftTotals.es.t3}</div>
+                      <td className="p-2 text-center">
+                         <div className="h-8 flex items-center justify-center text-[11px] font-black">
+                           <span className="text-indigo-700">{shiftTotals.es.t1}</span>
+                           <span className="text-slate-400 mx-1">-</span>
+                           <span className="text-indigo-700">{shiftTotals.es.t2}</span>
+                           <span className="text-slate-400 mx-1">-</span>
+                           <span className="text-indigo-700">{shiftTotals.es.t3}</span>
                          </div>
                       </td>
-                      <td className="p-2">
-                        <div className="grid grid-cols-3 gap-1">
-                          <div className={cn("h-8 flex items-center justify-center rounded-md font-black text-[11px] border", shiftTotals.diferencia.t1 < 0 ? "bg-red-100 text-red-700 border-red-200" : shiftTotals.diferencia.t1 > 0 ? "bg-green-100 text-green-700 border-green-200" : "bg-slate-200 text-slate-600 border-slate-300")}>
+                      <td className="p-2 text-center">
+                        <div className="h-8 flex items-center justify-center text-[11px] font-black">
+                          <span className={cn(shiftTotals.diferencia.t1 < 0 ? "text-red-700" : shiftTotals.diferencia.t1 > 0 ? "text-green-700" : "text-slate-600")}>
                             {shiftTotals.diferencia.t1 > 0 ? `+${shiftTotals.diferencia.t1}` : shiftTotals.diferencia.t1}
-                          </div>
-                           <div className={cn("h-8 flex items-center justify-center rounded-md font-black text-[11px] border", shiftTotals.diferencia.t2 < 0 ? "bg-red-100 text-red-700 border-red-200" : shiftTotals.diferencia.t2 > 0 ? "bg-green-100 text-green-700 border-green-200" : "bg-slate-200 text-slate-600 border-slate-300")}>
+                          </span>
+                           <span className="text-slate-400 mx-1">-</span>
+                          <span className={cn(shiftTotals.diferencia.t2 < 0 ? "text-red-700" : shiftTotals.diferencia.t2 > 0 ? "text-green-700" : "text-slate-600")}>
                             {shiftTotals.diferencia.t2 > 0 ? `+${shiftTotals.diferencia.t2}` : shiftTotals.diferencia.t2}
-                          </div>
-                           <div className={cn("h-8 flex items-center justify-center rounded-md font-black text-[11px] border", shiftTotals.diferencia.t3 < 0 ? "bg-red-100 text-red-700 border-red-200" : shiftTotals.diferencia.t3 > 0 ? "bg-green-100 text-green-700 border-green-200" : "bg-slate-200 text-slate-600 border-slate-300")}>
+                          </span>
+                           <span className="text-slate-400 mx-1">-</span>
+                          <span className={cn(shiftTotals.diferencia.t3 < 0 ? "text-red-700" : shiftTotals.diferencia.t3 > 0 ? "text-green-700" : "text-slate-600")}>
                             {shiftTotals.diferencia.t3 > 0 ? `+${shiftTotals.diferencia.t3}` : shiftTotals.diferencia.t3}
-                          </div>
+                          </span>
                         </div>
                       </td>
                     </tr>
