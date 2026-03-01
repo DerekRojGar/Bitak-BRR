@@ -1,0 +1,236 @@
+
+"use client"
+
+import { useState, useEffect, useMemo } from 'react';
+import { useHeadcountStore } from '@/lib/hc-store';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Users, Loader2, Save, Info, Briefcase, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { format, addMonths, subMonths, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
+
+const NAVES = ['Nave 04', 'Nave 84', 'Nave 82', 'Nave 101', 'Nave 109'];
+const POSICIONES = [
+  'Almacenista',
+  'Seguidor',
+  'Tractorista',
+  'Montacarguista',
+  'Supervisor',
+  'Auxiliar Administrativo',
+  'Jefe de área'
+];
+
+export default function HeadcountDashboardPage() {
+  const { records, saveHeadcount, isLoaded } = useHeadcountStore();
+  const { toast } = useToast();
+  const [isMounted, setIsMounted] = useState(false);
+  
+  const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'));
+  const [selectedNave, setSelectedNave] = useState(NAVES[0]);
+  
+  // Local state for editing the current view
+  const [localData, setLocalData] = useState<Record<string, { debe: number | "", es: number | "" }>>({});
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (isLoaded) {
+      const record = records.find(r => r.month === selectedMonth && r.nave === selectedNave);
+      if (record) {
+        setLocalData(record.data);
+      } else {
+        // Initialize with zeros if no record exists
+        const initial = {};
+        POSICIONES.forEach(pos => {
+          initial[pos] = { debe: 0, es: 0 };
+        });
+        setLocalData(initial);
+      }
+    }
+  }, [records, isLoaded, selectedMonth, selectedNave]);
+
+  const handleInputChange = (posicion: string, field: 'debe' | 'es', value: string) => {
+    const num = value === "" ? "" : parseFloat(value);
+    setLocalData(prev => ({
+      ...prev,
+      [posicion]: {
+        ...prev[posicion],
+        [field]: num
+      }
+    }));
+  };
+
+  const handleSave = () => {
+    // Convert any empty strings to 0 for storage
+    const storageData = {};
+    POSICIONES.forEach(pos => {
+      storageData[pos] = {
+        debe: Number(localData[pos]?.debe || 0),
+        es: Number(localData[pos]?.es || 0)
+      };
+    });
+
+    saveHeadcount(selectedMonth, selectedNave, storageData);
+    
+    toast({
+      title: "Estructura Guardada",
+      description: `Se han actualizado los datos de ${selectedNave} para ${format(parseISO(selectedMonth + '-01'), 'MMMM yyyy', { locale: es })}.`,
+    });
+  };
+
+  const changeMonth = (delta: number) => {
+    const current = parseISO(selectedMonth + '-01');
+    const next = delta > 0 ? addMonths(current, 1) : subMonths(current, 1);
+    setSelectedMonth(format(next, 'yyyy-MM'));
+  };
+
+  if (!isMounted || !isLoaded) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background pb-24 md:max-w-md md:mx-auto">
+      {/* Top Banner */}
+      <div className="bg-slate-900 pt-12 pb-20 px-6 rounded-b-[2.5rem] shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
+        
+        <div className="flex items-center gap-3 relative z-10 mb-6">
+          <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+            <Briefcase className="text-white w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-white/70 text-xs font-medium">Gestión de Talento</p>
+            <h1 className="text-white text-xl font-bold font-headline">Headcount (HC)</h1>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="flex flex-col gap-3 relative z-10">
+          <div className="flex items-center justify-between bg-white/10 rounded-xl p-2 border border-white/20 backdrop-blur-sm">
+            <Button variant="ghost" size="icon" onClick={() => changeMonth(-1)} className="text-white hover:bg-white/20 h-8 w-8">
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <div className="flex items-center gap-2 text-white font-bold text-sm">
+              <Calendar className="h-4 w-4 opacity-70" />
+              {format(parseISO(selectedMonth + '-01'), 'MMMM yyyy', { locale: es }).toUpperCase()}
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => changeMonth(1)} className="text-white hover:bg-white/20 h-8 w-8">
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <Select value={selectedNave} onValueChange={setSelectedNave}>
+            <SelectTrigger className="bg-white/10 border-white/20 text-white font-bold h-11 rounded-xl">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {NAVES.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="px-6 -mt-8 relative z-20 space-y-6">
+        <section className="space-y-4">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
+              <Users className="w-5 h-5 text-slate-700" />
+              <h2 className="text-lg font-bold text-primary font-headline">Estructura de Personal</h2>
+            </div>
+            <Button 
+              onClick={handleSave}
+              size="sm"
+              className="h-8 bg-slate-800 hover:bg-slate-900 text-[10px] font-bold gap-2 rounded-lg"
+            >
+              <Save className="w-3.5 h-3.5" />
+              Guardar Mes
+            </Button>
+          </div>
+
+          <Card className="shadow-md border-none ring-1 ring-border overflow-hidden bg-white">
+            <CardHeader className="bg-slate-50 border-b py-4">
+              <div className="flex items-center gap-2">
+                <Briefcase className="w-4 h-4 text-slate-600" />
+                <CardTitle className="text-sm font-black text-slate-700 uppercase tracking-tight">Plantilla Autorizada</CardTitle>
+              </div>
+              <CardDescription className="text-[10px]">Actualiza el 'Debe' y el 'Es' para calcular la diferencia.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50/50 border-b">
+                      <th className="p-3 text-[9px] font-black uppercase text-slate-900">Posición</th>
+                      <th className="p-3 text-[9px] font-black uppercase text-center text-blue-600">Debe</th>
+                      <th className="p-3 text-[9px] font-black uppercase text-center text-indigo-600">Es</th>
+                      <th className="p-3 text-[9px] font-black uppercase text-center text-slate-600">Diferencia</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {POSICIONES.map((pos) => {
+                      const debe = Number(localData[pos]?.debe || 0);
+                      const esVal = Number(localData[pos]?.es || 0);
+                      const diferencia = esVal - debe;
+
+                      return (
+                        <tr key={pos} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="p-3 text-[10px] font-bold text-slate-700 leading-tight w-1/3">{pos}</td>
+                          <td className="p-2 w-1/4">
+                            <Input 
+                              type="number"
+                              value={localData[pos]?.debe ?? ""} 
+                              onChange={(e) => handleInputChange(pos, 'debe', e.target.value)}
+                              className="h-8 text-center text-[11px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500"
+                              placeholder="0"
+                            />
+                          </td>
+                          <td className="p-2 w-1/4">
+                            <Input 
+                              type="number"
+                              value={localData[pos]?.es ?? ""} 
+                              onChange={(e) => handleInputChange(pos, 'es', e.target.value)}
+                              className="h-8 text-center text-[11px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500"
+                              placeholder="0"
+                            />
+                          </td>
+                          <td className="p-2 w-1/6">
+                            <div className={cn(
+                              "h-8 flex items-center justify-center rounded-md font-black text-[11px] border",
+                              diferencia < 0 ? "bg-red-50 text-red-600 border-red-100" : 
+                              diferencia > 0 ? "bg-green-50 text-green-600 border-green-100" : 
+                              "bg-slate-50 text-slate-400 border-slate-100"
+                            )}>
+                              {diferencia > 0 ? `+${diferencia}` : diferencia}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex gap-3 items-start shadow-sm">
+            <Info className="h-5 w-5 text-slate-600 shrink-0 mt-0.5" />
+            <p className="text-[11px] text-muted-foreground leading-snug">
+              Este cuadro permite el control mensual de la estructura. La información se guarda de manera histórica, lo que permite auditar cambios de personal mes a mes en este dispositivo.
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

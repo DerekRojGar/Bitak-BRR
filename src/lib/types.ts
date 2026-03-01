@@ -87,3 +87,16 @@ export interface KpiLogistica {
   rojo: string;
   updatedAt: string;
 }
+
+export interface HeadcountEntry {
+  debe: number;
+  es: number;
+}
+
+export interface HeadcountRecord {
+  id: string;
+  month: string; // YYYY-MM
+  nave: string;
+  data: Record<string, HeadcountEntry>;
+  updatedAt: string;
+}

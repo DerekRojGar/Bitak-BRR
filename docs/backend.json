@@ -89,6 +89,28 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "nave", "verde", "amarillo", "rojo"]
+    },
+    "HeadcountRecord": {
+      "title": "HeadcountRecord",
+      "type": "object",
+      "description": "Estructura de personal (Debe, Es, Diferencia) por nave y mes.",
+      "properties": {
+        "id": { "type": "string" },
+        "month": { "type": "string", "description": "Formato YYYY-MM" },
+        "nave": { "type": "string" },
+        "data": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "debe": { "type": "number" },
+              "es": { "type": "number" }
+            }
+          }
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "month", "nave", "data"]
     }
   },
   "auth": {
@@ -106,6 +128,10 @@
     "/users/{userId}/kpis/{kpiId}": {
       "schema": { "$ref": "#/backend/entities/KpiLogistica" },
       "description": "Stores KPI configurations locally."
+    },
+    "/users/{userId}/headcount/{hcId}": {
+      "schema": { "$ref": "#/backend/entities/HeadcountRecord" },
+      "description": "Stores Headcount structures locally."
     }
   }
 }
