@@ -109,21 +109,46 @@ export default function HeadcountDashboardPage() {
     }
   }, [records, isLoaded, selectedMonth, selectedNave]);
 
-  const totals = useMemo(() => {
-    return POSICIONES.reduce((acc, pos) => {
+  const shiftTotals = useMemo(() => {
+    const initialTotals = {
+      debe: { t1: 0, t2: 0, t3: 0 },
+      es: { t1: 0, t2: 0, t3: 0 },
+    };
+
+    const totals = POSICIONES.reduce((acc, pos) => {
       const posData = localData[pos];
       if (!posData) return acc;
-      
-      const debeTotal = Number(posData.debe?.t1 || 0) + Number(posData.debe?.t2 || 0) + Number(posData.debe?.t3 || 0);
-      const esTotal = Number(posData.es?.t1 || 0) + Number(posData.es?.t2 || 0) + Number(posData.es?.t3 || 0);
 
-      return {
-        debe: acc.debe + debeTotal,
-        es: acc.es + esTotal,
-        diferencia: acc.diferencia + (esTotal - debeTotal)
-      };
-    }, { debe: 0, es: 0, diferencia: 0 });
+      acc.debe.t1 += Number(posData.debe?.t1 || 0);
+      acc.debe.t2 += Number(posData.debe?.t2 || 0);
+      acc.debe.t3 += Number(posData.debe?.t3 || 0);
+
+      acc.es.t1 += Number(posData.es?.t1 || 0);
+      acc.es.t2 += Number(posData.es?.t2 || 0);
+      acc.es.t3 += Number(posData.es?.t3 || 0);
+
+      return acc;
+    }, initialTotals);
+
+    const grandTotalDebe = totals.debe.t1 + totals.debe.t2 + totals.debe.t3;
+    const grandTotalEs = totals.es.t1 + totals.es.t2 + totals.es.t3;
+
+    return {
+      debe: totals.debe,
+      es: totals.es,
+      diferencia: {
+        t1: totals.es.t1 - totals.debe.t1,
+        t2: totals.es.t2 - totals.debe.t2,
+        t3: totals.es.t3 - totals.debe.t3,
+      },
+      grandTotal: {
+        debe: grandTotalDebe,
+        es: grandTotalEs,
+        diferencia: grandTotalEs - grandTotalDebe,
+      },
+    };
   }, [localData]);
+
 
   // Data for the Chart (Aggregated based on filters)
   const chartData = useMemo(() => {
@@ -332,19 +357,49 @@ export default function HeadcountDashboardPage() {
                       );
                     })}
                   </tbody>
-                  <tfoot className="bg-slate-100 border-t">
-                    <tr>
-                      <td className="p-3 text-[10px] font-black text-slate-900 uppercase">Totales</td>
-                      <td className="p-3 text-[11px] font-black text-center text-blue-700">{totals.debe}</td>
-                      <td className="p-3 text-[11px] font-black text-center text-indigo-700">{totals.es}</td>
+                  <tfoot className="bg-slate-100 border-t-2 border-slate-300">
+                    <tr className="border-t">
+                      <td className="p-3 text-[10px] font-black text-slate-900 uppercase">Totales x Turno</td>
+                      <td className="p-2">
+                         <div className="grid grid-cols-3 gap-1">
+                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-blue-100 text-blue-700 border border-blue-200">{shiftTotals.debe.t1}</div>
+                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-blue-100 text-blue-700 border border-blue-200">{shiftTotals.debe.t2}</div>
+                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-blue-100 text-blue-700 border border-blue-200">{shiftTotals.debe.t3}</div>
+                         </div>
+                      </td>
+                      <td className="p-2">
+                         <div className="grid grid-cols-3 gap-1">
+                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-indigo-100 text-indigo-700 border border-indigo-200">{shiftTotals.es.t1}</div>
+                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-indigo-100 text-indigo-700 border border-indigo-200">{shiftTotals.es.t2}</div>
+                            <div className="h-8 flex items-center justify-center rounded-md text-[11px] font-black bg-indigo-100 text-indigo-700 border border-indigo-200">{shiftTotals.es.t3}</div>
+                         </div>
+                      </td>
+                      <td className="p-2">
+                        <div className="grid grid-cols-3 gap-1">
+                          <div className={cn("h-8 flex items-center justify-center rounded-md font-black text-[11px] border", shiftTotals.diferencia.t1 < 0 ? "bg-red-100 text-red-700 border-red-200" : shiftTotals.diferencia.t1 > 0 ? "bg-green-100 text-green-700 border-green-200" : "bg-slate-200 text-slate-600 border-slate-300")}>
+                            {shiftTotals.diferencia.t1 > 0 ? `+${shiftTotals.diferencia.t1}` : shiftTotals.diferencia.t1}
+                          </div>
+                           <div className={cn("h-8 flex items-center justify-center rounded-md font-black text-[11px] border", shiftTotals.diferencia.t2 < 0 ? "bg-red-100 text-red-700 border-red-200" : shiftTotals.diferencia.t2 > 0 ? "bg-green-100 text-green-700 border-green-200" : "bg-slate-200 text-slate-600 border-slate-300")}>
+                            {shiftTotals.diferencia.t2 > 0 ? `+${shiftTotals.diferencia.t2}` : shiftTotals.diferencia.t2}
+                          </div>
+                           <div className={cn("h-8 flex items-center justify-center rounded-md font-black text-[11px] border", shiftTotals.diferencia.t3 < 0 ? "bg-red-100 text-red-700 border-red-200" : shiftTotals.diferencia.t3 > 0 ? "bg-green-100 text-green-700 border-green-200" : "bg-slate-200 text-slate-600 border-slate-300")}>
+                            {shiftTotals.diferencia.t3 > 0 ? `+${shiftTotals.diferencia.t3}` : shiftTotals.diferencia.t3}
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr className="bg-slate-200 border-t-2 border-slate-300">
+                      <td className="p-3 text-[10px] font-black text-slate-900 uppercase">Total General</td>
+                      <td className="p-3 text-lg font-black text-center text-blue-700">{shiftTotals.grandTotal.debe}</td>
+                      <td className="p-3 text-lg font-black text-center text-indigo-700">{shiftTotals.grandTotal.es}</td>
                       <td className="p-3 text-center">
                         <div className={cn(
-                          "h-8 flex items-center justify-center rounded-md font-black text-[11px] border",
-                          totals.diferencia < 0 ? "bg-red-100 text-red-700 border-red-200" : 
-                          totals.diferencia > 0 ? "bg-green-100 text-green-700 border-green-200" : 
-                          "bg-slate-200 text-slate-600 border-slate-300"
+                          "h-10 flex items-center justify-center rounded-lg font-black text-xl border",
+                          shiftTotals.grandTotal.diferencia < 0 ? "bg-red-200 text-red-800 border-red-300" : 
+                          shiftTotals.grandTotal.diferencia > 0 ? "bg-green-200 text-green-800 border-green-300" : 
+                          "bg-slate-300 text-slate-700 border-slate-400"
                         )}>
-                          {totals.diferencia > 0 ? `+${totals.diferencia}` : totals.diferencia}
+                          {shiftTotals.grandTotal.diferencia > 0 ? `+${shiftTotals.grandTotal.diferencia}` : shiftTotals.grandTotal.diferencia}
                         </div>
                       </td>
                     </tr>
