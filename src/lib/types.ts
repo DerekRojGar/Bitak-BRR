@@ -98,5 +98,6 @@ export interface HeadcountRecord {
   month: string; // YYYY-MM
   nave: string;
   data: Record<string, HeadcountEntry>;
+  notes?: string;
   updatedAt: string;
 }

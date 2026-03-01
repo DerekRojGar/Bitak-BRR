@@ -2,7 +2,7 @@
 "use client"
 
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, setDoc, query, where } from 'firebase/firestore';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import { HeadcountRecord } from './types';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -18,7 +18,7 @@ export function useHeadcountStore() {
 
   const { data: records, isLoading } = useCollection<HeadcountRecord>(hcQuery);
 
-  const saveHeadcount = (month: string, nave: string, data: Record<string, { debe: number, es: number }>) => {
+  const saveHeadcount = (month: string, nave: string, data: Record<string, { debe: number, es: number }>, notes?: string) => {
     if (!firestore || !user) return;
     
     const existingRecord = records?.find(r => r.month === month && r.nave === nave);
@@ -26,7 +26,7 @@ export function useHeadcountStore() {
 
     if (existingRecord) {
       const docRef = doc(firestore, 'users', user.uid, 'headcount', existingRecord.id);
-      updateDocumentNonBlocking(docRef, { data, updatedAt: now });
+      updateDocumentNonBlocking(docRef, { data, notes, updatedAt: now });
     } else {
       const colRef = collection(firestore, 'users', user.uid, 'headcount');
       const newDocRef = doc(colRef);
@@ -35,6 +35,7 @@ export function useHeadcountStore() {
         month,
         nave,
         data,
+        notes,
         updatedAt: now
       };
 

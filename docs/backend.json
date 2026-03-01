@@ -108,6 +108,7 @@
             }
           }
         },
+        "notes": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "month", "nave", "data"]

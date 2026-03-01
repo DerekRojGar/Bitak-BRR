@@ -7,10 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Users, Loader2, Save, Info, Briefcase, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Users, Loader2, Save, Info, Briefcase, Calendar, ChevronLeft, ChevronRight, MessageSquare, Clock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { format, addMonths, subMonths, parseISO } from 'date-fns';
+import { format, addMonths, subMonths, parseISO, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 
@@ -33,8 +34,10 @@ export default function HeadcountDashboardPage() {
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'));
   const [selectedNave, setSelectedNave] = useState(NAVES[0]);
   
-  // Local state for editing the current view
+  // Local state for editing
   const [localData, setLocalData] = useState<Record<string, { debe: number | "", es: number | "" }>>({});
+  const [localNotes, setLocalNotes] = useState("");
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -45,6 +48,8 @@ export default function HeadcountDashboardPage() {
       const record = records.find(r => r.month === selectedMonth && r.nave === selectedNave);
       if (record) {
         setLocalData(record.data);
+        setLocalNotes(record.notes || "");
+        setLastUpdated(record.updatedAt);
       } else {
         // Initialize with zeros if no record exists
         const initial: Record<string, { debe: number | "", es: number | "" }> = {};
@@ -52,6 +57,8 @@ export default function HeadcountDashboardPage() {
           initial[pos] = { debe: 0, es: 0 };
         });
         setLocalData(initial);
+        setLocalNotes("");
+        setLastUpdated(null);
       }
     }
   }, [records, isLoaded, selectedMonth, selectedNave]);
@@ -89,7 +96,7 @@ export default function HeadcountDashboardPage() {
       };
     });
 
-    saveHeadcount(selectedMonth, selectedNave, storageData);
+    saveHeadcount(selectedMonth, selectedNave, storageData, localNotes);
     
     toast({
       title: "Estructura Guardada",
@@ -110,6 +117,10 @@ export default function HeadcountDashboardPage() {
       </div>
     );
   }
+
+  const formattedDate = lastUpdated && isValid(parseISO(lastUpdated)) 
+    ? format(parseISO(lastUpdated), 'dd MMM yyyy HH:mm', { locale: es }) 
+    : 'No registrada';
 
   return (
     <div className="min-h-screen bg-background pb-24 md:max-w-md md:mx-auto">
@@ -166,7 +177,7 @@ export default function HeadcountDashboardPage() {
               className="h-8 bg-slate-800 hover:bg-slate-900 text-[10px] font-bold gap-2 rounded-lg"
             >
               <Save className="w-3.5 h-3.5" />
-              Guardar Mes
+              Guardar Todo
             </Button>
           </div>
 
@@ -248,6 +259,44 @@ export default function HeadcountDashboardPage() {
                     </tr>
                   </tfoot>
                 </table>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Monthly Comments Section */}
+          <Card className="shadow-md border-none ring-1 ring-border overflow-hidden bg-white">
+            <CardHeader className="bg-indigo-50/30 border-b py-4">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-indigo-600" />
+                <CardTitle className="text-sm font-black text-indigo-700 uppercase tracking-tight">Comentarios del Mes</CardTitle>
+              </div>
+              <CardDescription className="text-[10px]">Registro de movimientos o incidencias específicas.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-4 space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="notes" className="text-[10px] uppercase font-bold text-muted-foreground">Observaciones / Ajustes</Label>
+                <Textarea 
+                  id="notes"
+                  placeholder="Ej: Nave 4 se necesita el cambio de puesto de Juan Pérez que pasa a ser supervisor."
+                  value={localNotes}
+                  onChange={(e) => setLocalNotes(e.target.value)}
+                  className="min-h-[100px] text-xs resize-none border-indigo-100 focus-visible:ring-indigo-500"
+                />
+              </div>
+              
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                <div className="flex items-center gap-1.5 text-[9px] font-bold text-slate-500">
+                  <Clock className="w-3 h-3" />
+                  Actualizado: {formattedDate}
+                </div>
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  className="h-7 text-[9px] font-black uppercase text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+                  onClick={handleSave}
+                >
+                  Guardar Comentario
+                </Button>
               </div>
             </CardContent>
           </Card>
