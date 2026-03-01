@@ -114,7 +114,7 @@ export default function KpiDashboardPage() {
             <CardHeader className="bg-slate-50 border-b py-4">
               <div className="flex items-center gap-2">
                 <LayoutGrid className="w-4 h-4 text-indigo-600" />
-                <CardTitle className="text-sm font-black text-indigo-700 uppercase tracking-tight">Matriz de Desempeño</CardTitle>
+                <CardTitle className="text-sm font-black text-indigo-700 uppercase tracking-tight">Semáforo Zonas Logísticas</CardTitle>
               </div>
               <CardDescription className="text-[10px]">Configura los umbrales de semaforización por ubicación.</CardDescription>
             </CardHeader>
