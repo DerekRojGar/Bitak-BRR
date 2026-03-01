@@ -9,11 +9,39 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Users, Loader2, Save, Info, Briefcase, Calendar, ChevronLeft, ChevronRight, MessageSquare, Clock } from 'lucide-react';
+import { 
+  Users, 
+  Loader2, 
+  Save, 
+  Info, 
+  Briefcase, 
+  Calendar, 
+  ChevronLeft, 
+  ChevronRight, 
+  MessageSquare, 
+  Clock, 
+  BarChart3, 
+  Filter, 
+  CheckSquare, 
+  Square 
+} from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format, addMonths, subMonths, parseISO, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  Cell
+} from 'recharts';
 
 const NAVES = ['Nave 04', 'Nave 84', 'Nave 82', 'Nave 101', 'Nave 109'];
 const POSICIONES = [
@@ -33,6 +61,7 @@ export default function HeadcountDashboardPage() {
   
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'));
   const [selectedNave, setSelectedNave] = useState(NAVES[0]);
+  const [chartNaveFilters, setChartNaveFilters] = useState<string[]>(NAVES);
   
   // Local state for editing
   const [localData, setLocalData] = useState<Record<string, { debe: number | "", es: number | "" }>>({});
@@ -75,6 +104,32 @@ export default function HeadcountDashboardPage() {
     }, { debe: 0, es: 0, diferencia: 0 });
   }, [localData]);
 
+  // Data for the Chart (Aggregated based on filters)
+  const chartData = useMemo(() => {
+    if (!isLoaded) return [];
+
+    const monthRecords = records.filter(r => r.month === selectedMonth && chartNaveFilters.includes(r.nave));
+    
+    return POSICIONES.map(pos => {
+      let totalDebe = 0;
+      let totalEs = 0;
+
+      monthRecords.forEach(record => {
+        if (record.data[pos]) {
+          totalDebe += Number(record.data[pos].debe || 0);
+          totalEs += Number(record.data[pos].es || 0);
+        }
+      });
+
+      return {
+        name: pos,
+        debe: totalDebe,
+        es: totalEs,
+        diferencia: totalEs - totalDebe
+      };
+    });
+  }, [records, isLoaded, selectedMonth, chartNaveFilters]);
+
   const handleInputChange = (posicion: string, field: 'debe' | 'es', value: string) => {
     const num = value === "" ? "" : parseFloat(value);
     setLocalData(prev => ({
@@ -87,7 +142,6 @@ export default function HeadcountDashboardPage() {
   };
 
   const handleSave = () => {
-    // Convert any empty strings to 0 for storage
     const storageData: Record<string, { debe: number, es: number }> = {};
     POSICIONES.forEach(pos => {
       storageData[pos] = {
@@ -108,6 +162,12 @@ export default function HeadcountDashboardPage() {
     const current = parseISO(selectedMonth + '-01');
     const next = delta > 0 ? addMonths(current, 1) : subMonths(current, 1);
     setSelectedMonth(format(next, 'yyyy-MM'));
+  };
+
+  const toggleNaveFilter = (nave: string) => {
+    setChartNaveFilters(prev => 
+      prev.includes(nave) ? prev.filter(n => n !== nave) : [...prev, nave]
+    );
   };
 
   if (!isMounted || !isLoaded) {
@@ -297,6 +357,130 @@ export default function HeadcountDashboardPage() {
                 >
                   Guardar Comentario
                 </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* GRAPHICAL SUMMARY SECTION */}
+          <Card className="shadow-md border-none ring-1 ring-border overflow-hidden bg-white">
+            <CardHeader className="bg-slate-900 text-white py-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-indigo-400" />
+                  <CardTitle className="text-sm font-black uppercase tracking-tight">Resumen Gráfico</CardTitle>
+                </div>
+                
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-7 text-[9px] bg-white/10 border-white/20 text-white font-bold gap-2">
+                      <Filter className="h-3 w-3" />
+                      Filtrar Naves ({chartNaveFilters.length})
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[200px] p-2" align="end">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between pb-2 mb-2 border-b">
+                        <span className="text-[10px] font-black uppercase">Ubicaciones</span>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-6 text-[9px] px-2"
+                          onClick={() => setChartNaveFilters(NAVES)}
+                        >
+                          Todas
+                        </Button>
+                      </div>
+                      {NAVES.map((nave) => (
+                        <div key={nave} className="flex items-center space-x-2 p-1 hover:bg-slate-50 rounded">
+                          <Checkbox 
+                            id={`chart-nave-${nave}`} 
+                            checked={chartNaveFilters.includes(nave)}
+                            onCheckedChange={() => toggleNaveFilter(nave)}
+                          />
+                          <label 
+                            htmlFor={`chart-nave-${nave}`}
+                            className="text-xs font-bold leading-none cursor-pointer flex-1"
+                          >
+                            {nave}
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <CardDescription className="text-[10px] text-slate-400">Total acumulado de naves seleccionadas para {selectedMonth}.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-4 pt-6">
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart 
+                    data={chartData} 
+                    layout="vertical"
+                    margin={{ top: 5, right: 30, left: 40, bottom: 5 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#f1f5f9" />
+                    <XAxis type="number" hide />
+                    <YAxis 
+                      dataKey="name" 
+                      type="category" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fontSize: 9, fontWeight: 700, fill: '#64748b' }}
+                      width={80}
+                    />
+                    <Tooltip 
+                      cursor={{fill: '#f8fafc'}}
+                      contentStyle={{ 
+                        borderRadius: '12px', 
+                        border: '1px solid #e2e8f0', 
+                        fontSize: '11px',
+                        fontWeight: 'bold'
+                      }}
+                    />
+                    <Legend 
+                      verticalAlign="top" 
+                      align="right" 
+                      iconType="circle"
+                      wrapperStyle={{ fontSize: '10px', fontWeight: 'bold', paddingBottom: '20px' }}
+                    />
+                    <Bar 
+                      dataKey="debe" 
+                      name="Debe (Objetivo)" 
+                      fill="#3b82f6" 
+                      radius={[0, 4, 4, 0]} 
+                      barSize={12} 
+                    />
+                    <Bar 
+                      dataKey="es" 
+                      name="Es (Real)" 
+                      fill="#6366f1" 
+                      radius={[0, 4, 4, 0]} 
+                      barSize={12} 
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                 {chartData.map(item => (
+                   <div key={item.name} className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex flex-col">
+                      <span className="text-[8px] font-black text-slate-500 uppercase truncate mb-1">{item.name}</span>
+                      <div className="flex justify-between items-center">
+                        <span className={cn(
+                          "text-[10px] font-black",
+                          item.diferencia < 0 ? "text-red-600" : 
+                          item.diferencia > 0 ? "text-green-600" : "text-slate-400"
+                        )}>
+                          {item.diferencia > 0 ? `+${item.diferencia}` : item.diferencia}
+                        </span>
+                        <div className="flex gap-2">
+                           <span className="text-[9px] font-bold text-slate-400">D:{item.debe}</span>
+                           <span className="text-[9px] font-bold text-slate-400">E:{item.es}</span>
+                        </div>
+                      </div>
+                   </div>
+                 ))}
               </div>
             </CardContent>
           </Card>
