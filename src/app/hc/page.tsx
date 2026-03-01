@@ -47,7 +47,7 @@ export default function HeadcountDashboardPage() {
         setLocalData(record.data);
       } else {
         // Initialize with zeros if no record exists
-        const initial = {};
+        const initial: Record<string, { debe: number | "", es: number | "" }> = {};
         POSICIONES.forEach(pos => {
           initial[pos] = { debe: 0, es: 0 };
         });
@@ -55,6 +55,18 @@ export default function HeadcountDashboardPage() {
       }
     }
   }, [records, isLoaded, selectedMonth, selectedNave]);
+
+  const totals = useMemo(() => {
+    return POSICIONES.reduce((acc, pos) => {
+      const debe = Number(localData[pos]?.debe || 0);
+      const esVal = Number(localData[pos]?.es || 0);
+      return {
+        debe: acc.debe + debe,
+        es: acc.es + esVal,
+        diferencia: acc.diferencia + (esVal - debe)
+      };
+    }, { debe: 0, es: 0, diferencia: 0 });
+  }, [localData]);
 
   const handleInputChange = (posicion: string, field: 'debe' | 'es', value: string) => {
     const num = value === "" ? "" : parseFloat(value);
@@ -69,7 +81,7 @@ export default function HeadcountDashboardPage() {
 
   const handleSave = () => {
     // Convert any empty strings to 0 for storage
-    const storageData = {};
+    const storageData: Record<string, { debe: number, es: number }> = {};
     POSICIONES.forEach(pos => {
       storageData[pos] = {
         debe: Number(localData[pos]?.debe || 0),
@@ -218,6 +230,23 @@ export default function HeadcountDashboardPage() {
                       );
                     })}
                   </tbody>
+                  <tfoot className="bg-slate-100 border-t">
+                    <tr>
+                      <td className="p-3 text-[10px] font-black text-slate-900 uppercase">Totales</td>
+                      <td className="p-3 text-[11px] font-black text-center text-blue-700">{totals.debe}</td>
+                      <td className="p-3 text-[11px] font-black text-center text-indigo-700">{totals.es}</td>
+                      <td className="p-3 text-center">
+                        <div className={cn(
+                          "h-8 flex items-center justify-center rounded-md font-black text-[11px] border",
+                          totals.diferencia < 0 ? "bg-red-100 text-red-700 border-red-200" : 
+                          totals.diferencia > 0 ? "bg-green-100 text-green-700 border-green-200" : 
+                          "bg-slate-200 text-slate-600 border-slate-300"
+                        )}>
+                          {totals.diferencia > 0 ? `+${totals.diferencia}` : totals.diferencia}
+                        </div>
+                      </td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
             </CardContent>
