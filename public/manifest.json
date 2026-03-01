@@ -1,22 +1,24 @@
+
 {
-  "name": "Bitácora Benigno Rojas",
-  "short_name": "Bitácora BR",
-  "description": "Control de puntos de seguimiento y reportes de turno.",
-  "icons": [
-    {
-      "src": "/icon-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ],
-  "theme_color": "#3F51B5",
-  "background_color": "#E8EAF6",
+  "name": "Benigno Rojas - Control de Minutas",
+  "short_name": "Bitacora BR",
+  "description": "Aplicación local para control de puntos de seguimiento y reportes de turno.",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait"
+  "background_color": "#3F51B5",
+  "theme_color": "#3F51B5",
+  "icons": [
+    {
+      "src": "https://picsum.photos/seed/br192/192/192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://picsum.photos/seed/br512/512/512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
