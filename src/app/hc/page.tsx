@@ -330,17 +330,21 @@ export default function HeadcountDashboardPage() {
                         <tr key={pos} className="hover:bg-slate-50/50 transition-colors">
                           <td className="p-3 text-[10px] font-bold text-slate-700 leading-tight w-[30%]">{pos}</td>
                           <td className="p-2 w-[25%]">
-                             <div className="grid grid-cols-3 gap-1">
-                                <Input type="number" placeholder="T1" value={posData?.debe?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't1', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500" />
-                                <Input type="number" placeholder="T2" value={posData?.debe?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't2', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500" />
-                                <Input type="number" placeholder="T3" value={posData?.debe?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't3', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500" />
+                             <div className="flex items-center justify-center">
+                                <Input type="number" placeholder="T1" value={posData?.debe?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't1', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500 w-full min-w-0" />
+                                <span className="text-slate-400 mx-1">-</span>
+                                <Input type="number" placeholder="T2" value={posData?.debe?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't2', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500 w-full min-w-0" />
+                                <span className="text-slate-400 mx-1">-</span>
+                                <Input type="number" placeholder="T3" value={posData?.debe?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't3', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500 w-full min-w-0" />
                              </div>
                           </td>
                           <td className="p-2 w-[25%]">
-                             <div className="grid grid-cols-3 gap-1">
-                                <Input type="number" placeholder="T1" value={posData?.es?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't1', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500" />
-                                <Input type="number" placeholder="T2" value={posData?.es?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't2', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500" />
-                                <Input type="number" placeholder="T3" value={posData?.es?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't3', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500" />
+                             <div className="flex items-center justify-center">
+                                <Input type="number" placeholder="T1" value={posData?.es?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't1', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500 w-full min-w-0" />
+                                <span className="text-slate-400 mx-1">-</span>
+                                <Input type="number" placeholder="T2" value={posData?.es?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't2', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500 w-full min-w-0" />
+                                <span className="text-slate-400 mx-1">-</span>
+                                <Input type="number" placeholder="T3" value={posData?.es?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't3', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500 w-full min-w-0" />
                              </div>
                           </td>
                           <td className="p-2 w-[20%] text-center">
