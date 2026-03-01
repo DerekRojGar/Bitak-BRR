@@ -95,14 +95,12 @@ export function exportPuntosToCSV(puntos: Punto[]) {
     return rowValues.map(escapeCsvValue).join(',');
   });
 
-  // 'sep=,' indica a Excel el delimitador. Usamos \r\n para compatibilidad total con Windows/Excel.
   const csvContent = [
     'sep=,',
     headers.map(escapeCsvValue).join(','),
     ...rows
   ].join('\r\n');
 
-  // El BOM \uFEFF fuerza a Excel a leerlo como UTF-8 (acentos y ñ)
   const BOM = '\uFEFF';
   const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -110,7 +108,7 @@ export function exportPuntosToCSV(puntos: Punto[]) {
   const link = document.createElement('a');
   const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
   link.setAttribute('href', url);
-  link.setAttribute('download', `Bitacora_PuntoFijo_${timestamp}.csv`);
+  link.setAttribute('download', `Bitacora_Puntos_${timestamp}.csv`);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
@@ -118,16 +116,34 @@ export function exportPuntosToCSV(puntos: Punto[]) {
 }
 
 /**
- * Exporta los registros operativos a formato CSV optimizado para Excel con sep=, y BOM.
+ * Exporta los registros operativos a formato CSV optimizado para Excel con la misma configuración técnica que la bitácora.
  */
 export function exportOperativoToCSV(registros: RegistroOperativo[]) {
   if (!registros || registros.length === 0) return;
 
   const headers = [
-    'ID Registro', 'Fecha', 'Nave', 'Turno', 'Jefe en Turno',
-    'Ausentismo Total', 'A. Almacenista', 'A. Seguidor', 'A. Tractorista', 'A. Montacarguista', 'A. Supervisor', 'A. Jefe Area',
-    'Tiempo Extra Total', 'E. Almacenista', 'E. Seguidor', 'E. Tractorista', 'E. Montacarguista', 'E. Supervisor', 'E. Jefe Area',
-    'Balance Final', 'Notas/Observaciones', 'Fecha de Registro'
+    'ID Registro',
+    'Fecha',
+    'Nave',
+    'Turno',
+    'Jefe en Turno',
+    'Ausentismo Total',
+    'A. Almacenista',
+    'A. Seguidor',
+    'A. Tractorista',
+    'A. Montacarguista',
+    'A. Supervisor',
+    'A. Jefe Area',
+    'Total Tiempo Extra',
+    'E. Almacenista',
+    'E. Seguidor',
+    'E. Tractorista',
+    'E. Montacarguista',
+    'E. Supervisor',
+    'E. Jefe Area',
+    'Balance Final',
+    'Notas u Observaciones',
+    'Fecha de Registro Sistema'
   ];
 
   const rows = registros.map(r => {
@@ -169,6 +185,7 @@ export function exportOperativoToCSV(registros: RegistroOperativo[]) {
     ...rows
   ].join('\r\n');
 
+  // El BOM \uFEFF y sep=, son vitales para que Excel lo abra directamente con columnas y caracteres correctos
   const BOM = '\uFEFF';
   const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
