@@ -4,14 +4,15 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, ListTodo, ClipboardList, PlusCircle, Lock, Users } from 'lucide-react';
+import { LayoutDashboard, ListTodo, ClipboardList, PlusCircle, Lock, Users, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAdmin } from '@/context/AdminProvider';
 
 const navItems = [
   { label: 'Bitácora', href: '/', icon: LayoutDashboard },
-  { label: 'Ausentismo', href: '/operativo', icon: Users },
-  { label: 'Nuevo P.', href: '/puntos/new', icon: PlusCircle },
+  { label: 'Ausente', href: '/operativo', icon: Users },
+  { label: 'KPIs', href: '/kpis', icon: BarChart3 },
+  { label: 'Nuevo', href: '/puntos/new', icon: PlusCircle },
   { label: 'Reporte', href: '/report', icon: ClipboardList },
 ];
 
@@ -34,7 +35,7 @@ export default function Navigation() {
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t h-16 flex items-center justify-around px-4 shadow-lg md:max-w-md md:mx-auto md:rounded-t-2xl">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t h-16 flex items-center justify-around px-2 shadow-lg md:max-w-md md:mx-auto md:rounded-t-2xl">
       {allNavItems.map((item) => {
         const Icon = item.icon;
         const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
@@ -48,7 +49,7 @@ export default function Navigation() {
             )}
           >
             <Icon className={cn("h-5 w-5", isActive && "scale-110")} />
-            <span className="text-[9px] uppercase tracking-wider text-center">{item.label}</span>
+            <span className="text-[8px] uppercase font-bold tracking-tight text-center">{item.label}</span>
           </Link>
         );
       })}

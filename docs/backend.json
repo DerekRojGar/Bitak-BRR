@@ -75,6 +75,20 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "date", "nave", "shift", "ausentismoCount", "tiempoExtraHours", "createdBy"]
+    },
+    "KpiLogistica": {
+      "title": "KpiLogistica",
+      "type": "object",
+      "description": "Configuracion de rangos de semaforizacion para KPIs de logistica.",
+      "properties": {
+        "id": { "type": "string" },
+        "nave": { "type": "string" },
+        "verde": { "type": "string" },
+        "amarillo": { "type": "string" },
+        "rojo": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nave", "verde", "amarillo", "rojo"]
     }
   },
   "auth": {
@@ -88,6 +102,10 @@
     "/users/{userId}/registros_operativos/{registroId}": {
       "schema": { "$ref": "#/backend/entities/RegistroOperativo" },
       "description": "Stores operational metrics for each user locally."
+    },
+    "/users/{userId}/kpis/{kpiId}": {
+      "schema": { "$ref": "#/backend/entities/KpiLogistica" },
+      "description": "Stores KPI configurations locally."
     }
   }
 }

@@ -78,3 +78,12 @@ export interface RegistroOperativo {
   createdBy: string;
   createdAt: string;
 }
+
+export interface KpiLogistica {
+  id: string;
+  nave: string;
+  verde: string;
+  amarillo: string;
+  rojo: string;
+  updatedAt: string;
+}
