@@ -6,12 +6,32 @@ import { usePuntosStore } from '@/lib/puntos-store';
 import { getCurrentShift, formatShiftLabel } from '@/lib/shift-utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, ListTodo, ClipboardList, Clock, ArrowRight, UserCircle, Zap, Loader2, AlertCircle, Timer, CheckCircle2 } from 'lucide-react';
+import { 
+  Plus, 
+  ListTodo, 
+  ClipboardList, 
+  Clock, 
+  ArrowRight, 
+  UserCircle, 
+  Zap, 
+  Loader2, 
+  AlertCircle, 
+  Timer, 
+  CheckCircle2, 
+  Database,
+  Info,
+  ShieldAlert
+} from 'lucide-react';
 import Link from 'next/link';
 import PuntoCard from '@/components/PuntoCard';
 import { Nave } from '@/lib/types';
 import { startOfDay, parseISO, isBefore, isValid } from 'date-fns';
 import { cn } from '@/lib/utils';
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert"
 
 export default function HomePage() {
   const { puntos, updatePuntoStatus, isLoaded, addFollowUp } = usePuntosStore();
@@ -214,6 +234,30 @@ export default function HomePage() {
               <p className="text-[8px] uppercase font-bold text-muted-foreground">Logrados</p>
             </div>
           </div>
+        </section>
+
+        {/* Información de Almacenamiento Local */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 px-1">
+            <Database className="w-5 h-5 text-slate-500" />
+            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-tight">Información de Datos</h2>
+          </div>
+          
+          <Alert className="bg-white border-slate-200 shadow-sm rounded-2xl">
+            <Info className="h-4 w-4 text-primary" />
+            <AlertTitle className="text-xs font-bold text-slate-900">¿Dónde están mis datos?</AlertTitle>
+            <AlertDescription className="text-[11px] text-slate-600 space-y-2 mt-2">
+              <p>
+                Toda la información se guarda <strong>exclusivamente en este dispositivo</strong> (dentro del navegador). No existe una carpeta visible en tu explorador de archivos para estos datos.
+              </p>
+              <div className="flex items-start gap-2 bg-amber-50 p-2 rounded-lg border border-amber-100">
+                <ShieldAlert className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
+                <p className="text-amber-800 font-medium">
+                  <strong>Aviso:</strong> Si borras el historial o datos del navegador, los registros podrían eliminarse. Usa el botón <strong>Excel</strong> en la sección de Reportes para respaldar tu información.
+                </p>
+              </div>
+            </AlertDescription>
+          </Alert>
         </section>
       </div>
     </div>
