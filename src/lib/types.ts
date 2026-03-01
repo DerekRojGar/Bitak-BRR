@@ -90,14 +90,14 @@ export interface KpiLogistica {
 
 export interface HeadcountEntry {
   debe: {
-    t1: number;
-    t2: number;
-    t3: number;
+    t1: number | null;
+    t2: number | null;
+    t3: number | null;
   };
   es: {
-    t1: number;
-    t2: number;
-    t3: number;
+    t1: number | null;
+    t2: number | null;
+    t3: number | null;
   };
 }
 

@@ -24,9 +24,11 @@ export function useHeadcountStore() {
     const existingRecord = records?.find(r => r.month === month && r.nave === nave);
     const now = new Date().toISOString();
 
+    const recordData = { data, notes, updatedAt: now };
+
     if (existingRecord) {
       const docRef = doc(firestore, 'users', user.uid, 'headcount', existingRecord.id);
-      updateDocumentNonBlocking(docRef, { data, notes, updatedAt: now });
+      updateDocumentNonBlocking(docRef, recordData);
     } else {
       const colRef = collection(firestore, 'users', user.uid, 'headcount');
       const newDocRef = doc(colRef);
@@ -34,9 +36,7 @@ export function useHeadcountStore() {
         id: newDocRef.id,
         month,
         nave,
-        data,
-        notes,
-        updatedAt: now
+        ...recordData
       };
 
       setDoc(newDocRef, newRecord).catch(err => {
