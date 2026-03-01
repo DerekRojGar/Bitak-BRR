@@ -42,6 +42,7 @@ import {
   ResponsiveContainer,
   Cell
 } from 'recharts';
+import { HeadcountEntry } from '@/lib/types';
 
 const NAVES = ['Nave 04', 'Nave 84', 'Nave 82', 'Nave 101', 'Nave 109'];
 const POSICIONES = [
@@ -54,6 +55,8 @@ const POSICIONES = [
   'Jefe de área'
 ];
 
+type ShiftData = { t1: number | "", t2: number | "", t3: number | "" };
+
 export default function HeadcountDashboardPage() {
   const { records, saveHeadcount, isLoaded } = useHeadcountStore();
   const { toast } = useToast();
@@ -64,7 +67,7 @@ export default function HeadcountDashboardPage() {
   const [chartNaveFilters, setChartNaveFilters] = useState<string[]>(NAVES);
   
   // Local state for editing
-  const [localData, setLocalData] = useState<Record<string, { debe: number | "", es: number | "" }>>({});
+  const [localData, setLocalData] = useState<Record<string, { debe: ShiftData, es: ShiftData }>>({});
   const [localNotes, setLocalNotes] = useState("");
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
@@ -76,14 +79,28 @@ export default function HeadcountDashboardPage() {
     if (isLoaded) {
       const record = records.find(r => r.month === selectedMonth && r.nave === selectedNave);
       if (record) {
-        setLocalData(record.data);
+        const migratedData: any = {};
+        POSICIONES.forEach(pos => {
+          const posData = record.data[pos];
+          if (posData && typeof (posData.debe as any) === 'number') { // Detect and migrate old format
+            migratedData[pos] = {
+              debe: { t1: (posData.debe as any), t2: 0, t3: 0 },
+              es: { t1: (posData.es as any), t2: 0, t3: 0 },
+            };
+          } else if (posData) {
+            migratedData[pos] = posData;
+          } else {
+            migratedData[pos] = { debe: { t1: "", t2: "", t3: "" }, es: { t1: "", t2: "", t3: "" } };
+          }
+        });
+        setLocalData(migratedData);
         setLocalNotes(record.notes || "");
         setLastUpdated(record.updatedAt);
       } else {
-        // Initialize with zeros if no record exists
-        const initial: Record<string, { debe: number | "", es: number | "" }> = {};
+        // Initialize with empty strings for new record
+        const initial: any = {};
         POSICIONES.forEach(pos => {
-          initial[pos] = { debe: 0, es: 0 };
+          initial[pos] = { debe: { t1: "", t2: "", t3: "" }, es: { t1: "", t2: "", t3: "" } };
         });
         setLocalData(initial);
         setLocalNotes("");
@@ -94,12 +111,16 @@ export default function HeadcountDashboardPage() {
 
   const totals = useMemo(() => {
     return POSICIONES.reduce((acc, pos) => {
-      const debe = Number(localData[pos]?.debe || 0);
-      const esVal = Number(localData[pos]?.es || 0);
+      const posData = localData[pos];
+      if (!posData) return acc;
+      
+      const debeTotal = Number(posData.debe?.t1 || 0) + Number(posData.debe?.t2 || 0) + Number(posData.debe?.t3 || 0);
+      const esTotal = Number(posData.es?.t1 || 0) + Number(posData.es?.t2 || 0) + Number(posData.es?.t3 || 0);
+
       return {
-        debe: acc.debe + debe,
-        es: acc.es + esVal,
-        diferencia: acc.diferencia + (esVal - debe)
+        debe: acc.debe + debeTotal,
+        es: acc.es + esTotal,
+        diferencia: acc.diferencia + (esTotal - debeTotal)
       };
     }, { debe: 0, es: 0, diferencia: 0 });
   }, [localData]);
@@ -115,9 +136,10 @@ export default function HeadcountDashboardPage() {
       let totalEs = 0;
 
       monthRecords.forEach(record => {
-        if (record.data[pos]) {
-          totalDebe += Number(record.data[pos].debe || 0);
-          totalEs += Number(record.data[pos].es || 0);
+        const posData = record.data[pos];
+        if (posData) {
+          totalDebe += Number(posData.debe?.t1 || 0) + Number(posData.debe?.t2 || 0) + Number(posData.debe?.t3 || 0);
+          totalEs += Number(posData.es?.t1 || 0) + Number(posData.es?.t2 || 0) + Number(posData.es?.t3 || 0);
         }
       });
 
@@ -130,23 +152,35 @@ export default function HeadcountDashboardPage() {
     });
   }, [records, isLoaded, selectedMonth, chartNaveFilters]);
 
-  const handleInputChange = (posicion: string, field: 'debe' | 'es', value: string) => {
-    const num = value === "" ? "" : parseFloat(value);
+  const handleInputChange = (posicion: string, field: 'debe' | 'es', shift: 't1' | 't2' | 't3', value: string) => {
+    const num = value === "" ? "" : parseInt(value);
     setLocalData(prev => ({
       ...prev,
       [posicion]: {
         ...prev[posicion],
-        [field]: num
+        [field]: {
+          ...(prev[posicion]?.[field] || { t1: "", t2: "", t3: "" }),
+          [shift]: num
+        }
       }
     }));
   };
 
   const handleSave = () => {
-    const storageData: Record<string, { debe: number, es: number }> = {};
+    const storageData: Record<string, HeadcountEntry> = {};
     POSICIONES.forEach(pos => {
+      const posData = localData[pos];
       storageData[pos] = {
-        debe: Number(localData[pos]?.debe || 0),
-        es: Number(localData[pos]?.es || 0)
+        debe: {
+          t1: Number(posData?.debe?.t1 || 0),
+          t2: Number(posData?.debe?.t2 || 0),
+          t3: Number(posData?.debe?.t3 || 0),
+        },
+        es: {
+          t1: Number(posData?.es?.t1 || 0),
+          t2: Number(posData?.es?.t2 || 0),
+          t3: Number(posData?.es?.t3 || 0),
+        }
       };
     });
 
@@ -247,7 +281,7 @@ export default function HeadcountDashboardPage() {
                 <Briefcase className="w-4 h-4 text-slate-600" />
                 <CardTitle className="text-sm font-black text-slate-700 uppercase tracking-tight">Plantilla Autorizada</CardTitle>
               </div>
-              <CardDescription className="text-[10px]">Actualiza el 'Debe' y el 'Es' para calcular la diferencia.</CardDescription>
+              <CardDescription className="text-[10px]">Actualiza el 'Debe' y el 'Es' para cada turno.</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
@@ -262,32 +296,29 @@ export default function HeadcountDashboardPage() {
                   </thead>
                   <tbody className="divide-y">
                     {POSICIONES.map((pos) => {
-                      const debe = Number(localData[pos]?.debe || 0);
-                      const esVal = Number(localData[pos]?.es || 0);
-                      const diferencia = esVal - debe;
+                      const posData = localData[pos];
+                      const debeTotal = Number(posData?.debe?.t1 || 0) + Number(posData?.debe?.t2 || 0) + Number(posData?.debe?.t3 || 0);
+                      const esTotal = Number(posData?.es?.t1 || 0) + Number(posData?.es?.t2 || 0) + Number(posData?.es?.t3 || 0);
+                      const diferencia = esTotal - debeTotal;
 
                       return (
                         <tr key={pos} className="hover:bg-slate-50/50 transition-colors">
-                          <td className="p-3 text-[10px] font-bold text-slate-700 leading-tight w-1/3">{pos}</td>
-                          <td className="p-2 w-1/4">
-                            <Input 
-                              type="number"
-                              value={localData[pos]?.debe ?? ""} 
-                              onChange={(e) => handleInputChange(pos, 'debe', e.target.value)}
-                              className="h-8 text-center text-[11px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500"
-                              placeholder="0"
-                            />
+                          <td className="p-3 text-[10px] font-bold text-slate-700 leading-tight w-[30%]">{pos}</td>
+                          <td className="p-2 w-[30%]">
+                             <div className="grid grid-cols-3 gap-1">
+                                <Input type="number" placeholder="T1" value={posData?.debe?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't1', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500" />
+                                <Input type="number" placeholder="T2" value={posData?.debe?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't2', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500" />
+                                <Input type="number" placeholder="T3" value={posData?.debe?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't3', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500" />
+                             </div>
                           </td>
-                          <td className="p-2 w-1/4">
-                            <Input 
-                              type="number"
-                              value={localData[pos]?.es ?? ""} 
-                              onChange={(e) => handleInputChange(pos, 'es', e.target.value)}
-                              className="h-8 text-center text-[11px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500"
-                              placeholder="0"
-                            />
+                          <td className="p-2 w-[30%]">
+                             <div className="grid grid-cols-3 gap-1">
+                                <Input type="number" placeholder="T1" value={posData?.es?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't1', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500" />
+                                <Input type="number" placeholder="T2" value={posData?.es?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't2', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500" />
+                                <Input type="number" placeholder="T3" value={posData?.es?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't3', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500" />
+                             </div>
                           </td>
-                          <td className="p-2 w-1/6">
+                          <td className="p-2 w-[10%]">
                             <div className={cn(
                               "h-8 flex items-center justify-center rounded-md font-black text-[11px] border",
                               diferencia < 0 ? "bg-red-50 text-red-600 border-red-100" : 

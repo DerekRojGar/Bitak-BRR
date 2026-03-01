@@ -103,9 +103,26 @@
           "additionalProperties": {
             "type": "object",
             "properties": {
-              "debe": { "type": "number" },
-              "es": { "type": "number" }
-            }
+              "debe": {
+                "type": "object",
+                "properties": {
+                  "t1": { "type": "number" },
+                  "t2": { "type": "number" },
+                  "t3": { "type": "number" }
+                },
+                "required": ["t1", "t2", "t3"]
+              },
+              "es": {
+                "type": "object",
+                "properties": {
+                  "t1": { "type": "number" },
+                  "t2": { "type": "number" },
+                  "t3": { "type": "number" }
+                },
+                "required": ["t1", "t2", "t3"]
+              }
+            },
+            "required": ["debe", "es"]
           }
         },
         "notes": { "type": "string" },

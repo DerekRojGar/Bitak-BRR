@@ -3,7 +3,7 @@
 
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, setDoc } from 'firebase/firestore';
-import { HeadcountRecord } from './types';
+import { HeadcountRecord, HeadcountEntry } from './types';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -18,7 +18,7 @@ export function useHeadcountStore() {
 
   const { data: records, isLoading } = useCollection<HeadcountRecord>(hcQuery);
 
-  const saveHeadcount = (month: string, nave: string, data: Record<string, { debe: number, es: number }>, notes?: string) => {
+  const saveHeadcount = (month: string, nave: string, data: Record<string, HeadcountEntry>, notes?: string) => {
     if (!firestore || !user) return;
     
     const existingRecord = records?.find(r => r.month === month && r.nave === nave);

@@ -89,8 +89,16 @@ export interface KpiLogistica {
 }
 
 export interface HeadcountEntry {
-  debe: number;
-  es: number;
+  debe: {
+    t1: number;
+    t2: number;
+    t3: number;
+  };
+  es: {
+    t1: number;
+    t2: number;
+    t3: number;
+  };
 }
 
 export interface HeadcountRecord {
