@@ -11,6 +11,7 @@ import { AdminProvider } from '@/context/AdminProvider';
 export const metadata: Metadata = {
   title: 'Benigno Rojas - Control de Minutas',
   description: 'Control de puntos de seguimiento y reportes de turno.',
+  manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',

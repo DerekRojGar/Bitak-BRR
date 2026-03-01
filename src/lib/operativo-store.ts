@@ -2,7 +2,7 @@
 "use client"
 
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, doc, setDoc, limit } from 'firebase/firestore';
+import { collection, query, orderBy, doc, setDoc } from 'firebase/firestore';
 import { RegistroOperativo } from './types';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -15,8 +15,7 @@ export function useOperativoStore() {
     if (!firestore || !user) return null;
     return query(
       collection(firestore, 'users', user.uid, 'registros_operativos'),
-      orderBy('date', 'desc'),
-      limit(50)
+      orderBy('date', 'desc')
     );
   }, [firestore, user?.uid]);
 

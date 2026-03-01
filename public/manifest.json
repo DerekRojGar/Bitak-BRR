@@ -1,21 +1,22 @@
 {
-  "name": "Benigno Rojas - Control de Minutas",
-  "short_name": "Bitacora BR",
+  "name": "Bitácora Benigno Rojas",
+  "short_name": "Bitácora BR",
   "description": "Control de puntos de seguimiento y reportes de turno.",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#3F51B5",
   "icons": [
     {
-      "src": "https://picsum.photos/seed/icon192/192/192",
+      "src": "/icon-192x192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "https://picsum.photos/seed/icon512/512/512",
+      "src": "/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "theme_color": "#3F51B5",
+  "background_color": "#E8EAF6",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait"
 }
