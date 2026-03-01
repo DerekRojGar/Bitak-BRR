@@ -322,35 +322,40 @@ export default function HeadcountDashboardPage() {
                   <tbody className="divide-y">
                     {POSICIONES.map((pos) => {
                       const posData = localData[pos];
-                      const debeTotal = Number(posData?.debe?.t1 || 0) + Number(posData?.debe?.t2 || 0) + Number(posData?.debe?.t3 || 0);
-                      const esTotal = Number(posData?.es?.t1 || 0) + Number(posData?.es?.t2 || 0) + Number(posData?.es?.t3 || 0);
-                      const diferencia = esTotal - debeTotal;
+                      const diferenciaT1 = (Number(posData?.es?.t1 || 0) - Number(posData?.debe?.t1 || 0));
+                      const diferenciaT2 = (Number(posData?.es?.t2 || 0) - Number(posData?.debe?.t2 || 0));
+                      const diferenciaT3 = (Number(posData?.es?.t3 || 0) - Number(posData?.debe?.t3 || 0));
 
                       return (
                         <tr key={pos} className="hover:bg-slate-50/50 transition-colors">
                           <td className="p-3 text-[10px] font-bold text-slate-700 leading-tight w-[30%]">{pos}</td>
-                          <td className="p-2 w-[30%]">
+                          <td className="p-2 w-[25%]">
                              <div className="grid grid-cols-3 gap-1">
                                 <Input type="number" placeholder="T1" value={posData?.debe?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't1', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500" />
                                 <Input type="number" placeholder="T2" value={posData?.debe?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't2', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500" />
                                 <Input type="number" placeholder="T3" value={posData?.debe?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't3', e.target.value)} className="h-8 text-center text-[10px] p-1 border-blue-100 bg-blue-50/30 font-bold focus-visible:ring-blue-500" />
                              </div>
                           </td>
-                          <td className="p-2 w-[30%]">
+                          <td className="p-2 w-[25%]">
                              <div className="grid grid-cols-3 gap-1">
                                 <Input type="number" placeholder="T1" value={posData?.es?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't1', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500" />
                                 <Input type="number" placeholder="T2" value={posData?.es?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't2', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500" />
                                 <Input type="number" placeholder="T3" value={posData?.es?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't3', e.target.value)} className="h-8 text-center text-[10px] p-1 border-indigo-100 bg-indigo-50/30 font-bold focus-visible:ring-indigo-500" />
                              </div>
                           </td>
-                          <td className="p-2 w-[10%]">
-                            <div className={cn(
-                              "h-8 flex items-center justify-center rounded-md font-black text-[11px] border",
-                              diferencia < 0 ? "bg-red-50 text-red-600 border-red-100" : 
-                              diferencia > 0 ? "bg-green-50 text-green-600 border-green-100" : 
-                              "bg-slate-50 text-slate-400 border-slate-100"
-                            )}>
-                              {diferencia > 0 ? `+${diferencia}` : diferencia}
+                          <td className="p-2 w-[20%] text-center">
+                            <div className="h-8 flex items-center justify-center text-[11px] font-black">
+                              <span className={cn(diferenciaT1 < 0 ? "text-red-600" : diferenciaT1 > 0 ? "text-green-600" : "text-slate-500")}>
+                                {diferenciaT1 > 0 ? `+${diferenciaT1}` : diferenciaT1}
+                              </span>
+                              <span className="text-slate-400 mx-1">-</span>
+                              <span className={cn(diferenciaT2 < 0 ? "text-red-600" : diferenciaT2 > 0 ? "text-green-600" : "text-slate-500")}>
+                                {diferenciaT2 > 0 ? `+${diferenciaT2}` : diferenciaT2}
+                              </span>
+                              <span className="text-slate-400 mx-1">-</span>
+                              <span className={cn(diferenciaT3 < 0 ? "text-red-600" : diferenciaT3 > 0 ? "text-green-600" : "text-slate-500")}>
+                                {diferenciaT3 > 0 ? `+${diferenciaT3}` : diferenciaT3}
+                              </span>
                             </div>
                           </td>
                         </tr>
