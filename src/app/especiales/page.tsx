@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from 'react';
@@ -7,10 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Construction, Loader2, Save, Info, PenTool, Hammer } from 'lucide-react';
+import { Construction, Loader2, Save, Info, PenTool, Hammer, FileSpreadsheet } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format, parseISO, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { exportPlantillasToCSV } from '@/lib/export-utils';
 
 export default function EspecialesDashboardPage() {
   const { plantillas, savePlantilla, isLoaded } = usePlantillasStore();
@@ -44,6 +44,10 @@ export default function EspecialesDashboardPage() {
     });
   };
 
+  const handleExportExcel = () => {
+    exportPlantillasToCSV(plantillas);
+  };
+
   if (!isMounted || !isLoaded) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -66,14 +70,25 @@ export default function EspecialesDashboardPage() {
       <div className="bg-slate-800 pt-12 pb-20 px-6 rounded-b-[2.5rem] shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
         
-        <div className="flex items-center gap-3 relative z-10 mb-6">
-          <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
-            <Construction className="text-white w-6 h-6" />
+        <div className="flex justify-between items-center relative z-10 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+              <Construction className="text-white w-6 h-6" />
+            </div>
+            <div>
+              <p className="text-white/70 text-xs font-medium">Panel Operativo</p>
+              <h1 className="text-white text-xl font-bold font-headline">Plantillas Especiales</h1>
+            </div>
           </div>
-          <div>
-            <p className="text-white/70 text-xs font-medium">Panel Operativo</p>
-            <h1 className="text-white text-xl font-bold font-headline">Plantillas Especiales</h1>
-          </div>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={handleExportExcel}
+            className="h-8 w-8 p-0 bg-white/10 text-white hover:bg-white/20 border border-white/20 rounded-full"
+            disabled={plantillas.length === 0}
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+          </Button>
         </div>
       </div>
 

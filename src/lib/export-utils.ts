@@ -1,4 +1,4 @@
-import { Punto, RegistroOperativo, TramoRecord, HeadcountRecord, EquipoMovilRecord } from './types';
+import { Punto, RegistroOperativo, TramoRecord, HeadcountRecord, EquipoMovilRecord, PlantillaEspecial } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
 
 /**
@@ -383,6 +383,47 @@ export function exportEquiposToCSV(records: EquipoMovilRecord[]) {
   const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
   link.setAttribute('href', url);
   link.setAttribute('download', `Inventario_Equipos_${timestamp}.csv`);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+/**
+ * Exporta las plantillas especiales a CSV optimizado para Excel.
+ */
+export function exportPlantillasToCSV(records: PlantillaEspecial[]) {
+  if (!records || records.length === 0) return;
+
+  const headers = [
+    'Tipo de Área',
+    'Contenido de Plantilla',
+    'Ultima Actualización'
+  ];
+
+  const rows = records.map(r => {
+    const rowValues = [
+      r.type === 'montajes' ? 'Montajes' : 'Hojalaterías',
+      r.content,
+      r.updatedAt ? format(parseISO(r.updatedAt), 'yyyy-MM-dd HH:mm') : ''
+    ];
+    return rowValues.map(escapeCsvValue).join(',');
+  });
+
+  const csvContent = [
+    'sep=,',
+    headers.map(escapeCsvValue).join(','),
+    ...rows
+  ].join('\r\n');
+
+  const BOM = '\uFEFF';
+  const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  
+  const link = document.createElement('a');
+  const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `Plantillas_Especiales_${timestamp}.csv`);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
