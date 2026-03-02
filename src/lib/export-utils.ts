@@ -1,3 +1,4 @@
+
 import { Punto, RegistroOperativo, TramoRecord, HeadcountRecord, EquipoMovilRecord, PlantillaEspecial, KpiLogistica } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
 import JSZip from 'jszip';
@@ -19,14 +20,11 @@ const triggerDownload = (blob: Blob, fileName: string) => {
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
+  document.body.removeChild(link);
   
-  // Defer cleanup to avoid race conditions with React's DOM management.
-  // After the download is triggered, we safely remove the link.
+  // We revoke the object URL to free up memory, but after a delay
+  // to ensure the download has started.
   setTimeout(() => {
-    // Safely remove the link from its parent node.
-    // This prevents an error if the node was already removed by React's reconciliation.
-    link.parentNode?.removeChild(link);
-    // Revoke the object URL to free up memory.
     URL.revokeObjectURL(url);
   }, 100);
 };
