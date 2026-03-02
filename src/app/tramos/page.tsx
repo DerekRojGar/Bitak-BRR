@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useTramosStore } from '@/lib/tramos-store';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -16,24 +16,15 @@ import {
   Info, 
   MapPin, 
   Settings2,
-  BarChart3,
-  Filter,
-  ChevronDown,
-  LayoutGrid,
   Factory,
   Map,
   Layers,
-  CheckCircle2,
-  X,
-  CheckSquare
+  CheckCircle2
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { TramoArea, TramoTipo } from '@/lib/types';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Separator } from '@/components/ui/separator';
 
 const NAVES = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
 const TIPOS: TramoTipo[] = ['Ramal', 'Mercado', 'Estación'];
@@ -44,7 +35,6 @@ export default function TramosPage() {
   const [isMounted, setIsMounted] = useState(false);
   const [selectedNave, setSelectedNave] = useState(NAVES[0]);
   const [localAreas, setLocalAreas] = useState<TramoArea[]>([]);
-  const [selectedAreaIds, setSelectedAreaIds] = useState<string[]>([]);
 
   const isReadOnly = selectedNave === 'Todos';
 
@@ -68,7 +58,6 @@ export default function TramosPage() {
         });
 
         setLocalAreas(allAreas);
-        setSelectedAreaIds([]);
         return;
       }
 
@@ -78,26 +67,20 @@ export default function TramosPage() {
       } else {
         setLocalAreas([]);
       }
-      setSelectedAreaIds([]);
     }
   }, [records, isLoaded, selectedNave]);
-
-  const filteredAreas = useMemo(() => {
-    if (selectedAreaIds.length === 0) return localAreas;
-    return localAreas.filter(a => selectedAreaIds.includes(a.id));
-  }, [localAreas, selectedAreaIds]);
 
   const summaryStats = useMemo(() => {
     const stats = {
       ramales: 0,
       mercados: 0,
       estaciones: 0,
-      total: filteredAreas.length,
+      total: localAreas.length,
       comisionado: { puntos: 0, partes: 0 },
       glt: { puntos: 0, partes: 0 }
     };
 
-    filteredAreas.forEach(a => {
+    localAreas.forEach(a => {
       if (a.tipo === 'Ramal') stats.ramales++;
       if (a.tipo === 'Mercado') stats.mercados++;
       if (a.tipo === 'Estación') stats.estaciones++;
@@ -109,7 +92,7 @@ export default function TramosPage() {
     });
 
     return stats;
-  }, [filteredAreas]);
+  }, [localAreas]);
 
   const handleAddArea = () => {
     const newArea: TramoArea = {
@@ -141,7 +124,6 @@ export default function TramosPage() {
 
   const handleRemoveArea = (id: string) => {
     setLocalAreas(prev => prev.filter(a => a.id !== id));
-    setSelectedAreaIds(prev => prev.filter(selectedId => selectedId !== id));
   };
 
   const handleSave = () => {
@@ -151,32 +133,6 @@ export default function TramosPage() {
       title: "Tramos Actualizados",
       description: `Se han guardado los cambios para ${selectedNave}.`,
     });
-  };
-
-  const toggleAreaSelection = (id: string) => {
-    setSelectedAreaIds(prev => 
-      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
-    );
-  };
-
-  const selectAll = () => {
-    setSelectedAreaIds(localAreas.map(a => a.id));
-  };
-
-  const selectByType = (tipo: TramoTipo) => {
-    const idsOfType = localAreas.filter(a => a.tipo === tipo).map(a => a.id);
-    setSelectedAreaIds(prev => {
-      const otherIds = prev.filter(id => !idsOfType.includes(id));
-      const allSelected = idsOfType.every(id => prev.includes(id));
-      // Si ya están todos los de ese tipo seleccionados, los quitamos. Si no, los añadimos todos.
-      return allSelected ? otherIds : Array.from(new Set([...prev, ...idsOfType]));
-    });
-  };
-
-  const isAllSelected = localAreas.length > 0 && selectedAreaIds.length === localAreas.length;
-  const isTypeSelected = (tipo: TramoTipo) => {
-    const areasOfType = localAreas.filter(a => a.tipo === tipo);
-    return areasOfType.length > 0 && areasOfType.every(a => selectedAreaIds.includes(a.id));
   };
 
   if (!isMounted || !isLoaded) {
@@ -213,104 +169,11 @@ export default function TramosPage() {
       </div>
 
       <div className="px-6 -mt-8 relative z-20 space-y-6">
-        <div className="flex items-center gap-2 bg-white p-2 rounded-xl shadow-sm border border-slate-100">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className={cn(
-                "flex-1 h-10 rounded-lg text-[11px] font-bold gap-2 justify-between",
-                selectedAreaIds.length > 0 ? "border-slate-800 text-slate-800 bg-slate-50" : "text-muted-foreground"
-              )}>
-                <div className="flex items-center gap-2">
-                  <Filter className="h-3.5 w-3.5" />
-                  {selectedAreaIds.length === 0 ? "Filtrar Áreas a Cargo" : `${selectedAreaIds.length} Áreas Seleccionadas`}
-                </div>
-                <ChevronDown className="h-3 w-3 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[280px] p-0" align="start">
-              <div className="p-3 border-b bg-slate-50/50">
-                <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Opciones de Filtrado</span>
-              </div>
-              <div className="p-2 space-y-1">
-                {/* Master Toggles */}
-                <div 
-                  className="flex items-center space-x-2 p-2 hover:bg-slate-50 rounded-md transition-colors cursor-pointer group"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    isAllSelected ? setSelectedAreaIds([]) : selectAll();
-                  }}
-                >
-                  <Checkbox 
-                    id="filter-all" 
-                    checked={isAllSelected}
-                    onCheckedChange={(checked) => checked ? selectAll() : setSelectedAreaIds([])}
-                  />
-                  <label htmlFor="filter-all" className="text-[10px] font-black uppercase flex-1 cursor-pointer">TODAS LAS ÁREAS</label>
-                </div>
-                
-                <div className="grid grid-cols-3 gap-1 px-1 py-1">
-                  {TIPOS.map(tipo => (
-                    <Button 
-                      key={tipo}
-                      variant={isTypeSelected(tipo) ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => selectByType(tipo)}
-                      className="h-7 text-[8px] font-black uppercase px-1 gap-1"
-                    >
-                      {isTypeSelected(tipo) && <CheckSquare className="w-2.5 h-2.5" />}
-                      {tipo}S
-                    </Button>
-                  ))}
-                </div>
-
-                <Separator className="my-2" />
-                
-                <div className="max-h-60 overflow-y-auto pr-1">
-                  <div className="px-2 pb-2">
-                    <span className="text-[8px] font-bold text-muted-foreground uppercase">Selección Individual</span>
-                  </div>
-                  {localAreas.length === 0 ? (
-                    <p className="text-[10px] text-center py-4 text-muted-foreground italic">No hay áreas para filtrar</p>
-                  ) : (
-                    localAreas.map(area => (
-                      <div 
-                        key={area.id} 
-                        className="flex items-center space-x-2 p-2 hover:bg-slate-50 rounded-md transition-colors cursor-pointer"
-                        onClick={() => toggleAreaSelection(area.id)}
-                      >
-                        <Checkbox 
-                          id={`filter-area-${area.id}`} 
-                          checked={selectedAreaIds.includes(area.id)}
-                          onCheckedChange={() => toggleAreaSelection(area.id)}
-                        />
-                        <div className="flex-1 overflow-hidden">
-                           <p className="text-[10px] font-black uppercase truncate leading-tight">{area.nombre || "Sin Nombre"}</p>
-                           <p className="text-[8px] text-slate-400 font-bold uppercase">{area.tipo}</p>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-          {selectedAreaIds.length > 0 && (
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => setSelectedAreaIds([])}
-              className="h-10 w-10 text-muted-foreground hover:text-red-500 bg-slate-50 rounded-lg"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-
         <Card className="bg-slate-900 text-white border-none shadow-xl rounded-2xl overflow-hidden">
           <CardHeader className="bg-white/5 py-3 border-b border-white/10">
             <div className="flex items-center gap-2">
-              <LayoutGrid className="w-4 h-4 text-indigo-400" />
-              <CardTitle className="text-[10px] font-black uppercase tracking-widest text-white/80">Resumen de Selección</CardTitle>
+              <Layers className="w-4 h-4 text-indigo-400" />
+              <CardTitle className="text-[10px] font-black uppercase tracking-widest text-white/80">Resumen Operativo</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="p-4 space-y-4">
@@ -384,16 +247,16 @@ export default function TramosPage() {
         </div>
 
         <div className="space-y-4">
-          {filteredAreas.length === 0 ? (
+          {localAreas.length === 0 ? (
             <Card className="border-dashed py-12 flex flex-col items-center justify-center text-muted-foreground bg-white">
               <Route className="w-10 h-10 opacity-10 mb-2" />
               <p className="text-xs font-bold uppercase tracking-widest text-center px-6">
-                {selectedAreaIds.length > 0 ? "No hay áreas que coincidan con los filtros" : "Sin tramos registrados en esta nave"}
+                Sin tramos registrados en esta nave
               </p>
-              {!isReadOnly && selectedAreaIds.length === 0 && <Button variant="link" size="sm" onClick={handleAddArea} className="text-[10px] font-bold mt-2">Crear el primero</Button>}
+              {!isReadOnly && <Button variant="link" size="sm" onClick={handleAddArea} className="text-[10px] font-bold mt-2">Crear el primero</Button>}
             </Card>
           ) : (
-            filteredAreas.map((area) => (
+            localAreas.map((area) => (
               <Card key={area.id} className="shadow-sm border-none ring-1 ring-border overflow-hidden bg-white">
                 <CardHeader className="bg-slate-50 border-b py-3 px-4">
                   <div className="flex items-center justify-between gap-4">
@@ -526,8 +389,8 @@ export default function TramosPage() {
           <Info className="h-5 w-5 text-slate-600 shrink-0 mt-0.5" />
           <p className="text-[10px] text-muted-foreground leading-snug">
             {isReadOnly 
-              ? "Resumen consolidado de todos los tramos operativos. Utiliza el filtro para ver áreas específicas."
-              : "Registra los ramales y mercados. Asigna un tipo para habilitar los filtros del resumen."}
+              ? "Resumen consolidado de todos los tramos operativos registrados."
+              : "Registra los ramales, mercados y estaciones según se requiera. Los cambios se guardan localmente."}
           </p>
         </div>
       </div>
