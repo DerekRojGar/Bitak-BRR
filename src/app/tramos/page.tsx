@@ -31,6 +31,12 @@ import { TramoArea, TramoTipo } from '@/lib/types';
 const NAVES = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
 const TIPOS: TramoTipo[] = ['Ramal', 'Mercado', 'Estación'];
 
+const PLURAL_TIPOS: Record<TramoTipo, string> = {
+  'Ramal': 'Ramales',
+  'Mercado': 'Mercados',
+  'Estación': 'Estaciones'
+};
+
 export default function TramosPage() {
   const { records, saveTramos, isLoaded } = useTramosStore();
   const { toast } = useToast();
@@ -110,7 +116,6 @@ export default function TramosPage() {
       glt: { huellaPou: '', huellaEspera: '', pou: '', np: '' }
     };
     setLocalAreas([...localAreas, newArea]);
-    // Asegurar que el filtro incluya el nuevo tipo si se agregó
     if (!typeFilters.includes(tipo)) {
       setTypeFilters(prev => [...prev, tipo]);
     }
@@ -220,7 +225,7 @@ export default function TramosPage() {
                           onCheckedChange={() => toggleTypeFilter(tipo)}
                         />
                         <label htmlFor={`filter-${tipo}`} className="text-[10px] font-black uppercase leading-none cursor-pointer flex-1">
-                          {tipo}s
+                          {PLURAL_TIPOS[tipo]}
                         </label>
                       </div>
                     ))}
