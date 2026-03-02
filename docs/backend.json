@@ -165,6 +165,43 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "type", "content"]
+    },
+    "TramoRecord": {
+      "title": "TramoRecord",
+      "type": "object",
+      "description": "Detalle de tramos, ramales y áreas por nave.",
+      "properties": {
+        "id": { "type": "string" },
+        "nave": { "type": "string" },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "nombre": { "type": "string" },
+              "comisionado": {
+                "type": "object",
+                "properties": {
+                  "info": { "type": "string" },
+                  "puntosUso": { "type": "number" },
+                  "numPartes": { "type": "number" }
+                }
+              },
+              "glt": {
+                "type": "object",
+                "properties": {
+                  "info": { "type": "string" },
+                  "puntosUso": { "type": "number" },
+                  "numPartes": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nave", "areas"]
     }
   },
   "auth": {
@@ -194,6 +231,10 @@
     "/users/{userId}/plantillas_especiales/{plantillaId}": {
       "schema": { "$ref": "#/backend/entities/PlantillaEspecial" },
       "description": "Stores special personnel templates locally."
+    },
+    "/users/{userId}/tramos/{tramoId}": {
+      "schema": { "$ref": "#/backend/entities/TramoRecord" },
+      "description": "Stores Tramos and areas locally."
     }
   }
 }

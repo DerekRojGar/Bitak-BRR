@@ -4,7 +4,19 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, ListTodo, ClipboardList, PlusCircle, Lock, Users, BarChart3, Briefcase, Construction, Truck } from 'lucide-react';
+import { 
+  LayoutDashboard, 
+  ListTodo, 
+  ClipboardList, 
+  PlusCircle, 
+  Lock, 
+  Users, 
+  BarChart3, 
+  Briefcase, 
+  Construction, 
+  Truck,
+  Route
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAdmin } from '@/context/AdminProvider';
 
@@ -13,6 +25,7 @@ const navItems = [
   { label: 'Ausente', href: '/operativo', icon: Users },
   { label: 'HC', href: '/hc', icon: Briefcase },
   { label: 'Equipos', href: '/equipos', icon: Truck },
+  { label: 'Tramos', href: '/tramos', icon: Route },
   { label: 'Especiales', href: '/especiales', icon: Construction },
   { label: 'KPIs', href: '/kpis', icon: BarChart3 },
   { label: 'Nuevo', href: '/puntos/new', icon: PlusCircle },

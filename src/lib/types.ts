@@ -130,3 +130,25 @@ export interface PlantillaEspecial {
   content: string;
   updatedAt: string;
 }
+
+export interface TramoArea {
+  id: string;
+  nombre: string;
+  comisionado: {
+    info: string;
+    puntosUso: number | "";
+    numPartes: number | "";
+  };
+  glt: {
+    info: string;
+    puntosUso: number | "";
+    numPartes: number | "";
+  };
+}
+
+export interface TramoRecord {
+  id: string;
+  nave: string;
+  areas: TramoArea[];
+  updatedAt: string;
+}
