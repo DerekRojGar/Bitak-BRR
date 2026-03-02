@@ -64,12 +64,14 @@ export default function HeadcountDashboardPage() {
   
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'));
   const [selectedNave, setSelectedNave] = useState(NAVES[0]);
-  const [chartNaveFilters, setChartNaveFilters] = useState<string[]>(NAVES);
+  const [chartNaveFilters, setChartNaveFilters] = useState<string[]>(NAVES.filter(n => n !== 'Todos'));
   
   const [localData, setLocalData] = useState<Record<string, { debe: ShiftData, es: ShiftData }>>({});
   const [localNotes, setLocalNotes] = useState("");
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [isCarriedOver, setIsCarriedOver] = useState(false);
+
+  const isReadOnly = selectedNave === 'Todos';
 
   useEffect(() => {
     setIsMounted(true);
@@ -77,13 +79,55 @@ export default function HeadcountDashboardPage() {
 
   useEffect(() => {
     if (isLoaded) {
-      // 1. Buscar registro exacto para el mes y nave seleccionados
+      if (selectedNave === 'Todos') {
+        // Lógica de Agregación para "Todos"
+        const monthRecords = records.filter(r => r.month === selectedMonth && r.nave !== 'Todos');
+        
+        let targetRecords = monthRecords;
+        let carried = false;
+
+        // Si no hay datos este mes, buscar el último mes que tenga CUALQUIER dato para proyectar la suma
+        if (monthRecords.length === 0) {
+          const allMonths = Array.from(new Set(records.map(r => r.month))).sort((a, b) => b.localeCompare(a));
+          const lastMonthWithData = allMonths.find(m => m < selectedMonth);
+          
+          if (lastMonthWithData) {
+            targetRecords = records.filter(r => r.month === lastMonthWithData && r.nave !== 'Todos');
+            carried = true;
+          }
+        }
+
+        const aggregated: any = {};
+        POSICIONES.forEach(pos => {
+          aggregated[pos] = {
+            debe: { t1: 0, t2: 0, t3: 0 },
+            es: { t1: 0, t2: 0, t3: 0 }
+          };
+          targetRecords.forEach(record => {
+            const posData = record.data[pos];
+            if (posData) {
+              aggregated[pos].debe.t1 += Number(posData.debe?.t1 || 0);
+              aggregated[pos].debe.t2 += Number(posData.debe?.t2 || 0);
+              aggregated[pos].debe.t3 += Number(posData.debe?.t3 || 0);
+              aggregated[pos].es.t1 += Number(posData.es?.t1 || 0);
+              aggregated[pos].es.t2 += Number(posData.es?.t2 || 0);
+              aggregated[pos].es.t3 += Number(posData.es?.t3 || 0);
+            }
+          });
+        });
+
+        setLocalData(aggregated);
+        setLocalNotes(carried ? "Suma proyectada basada en el mes anterior." : "Resumen total consolidado de todas las naves.");
+        setLastUpdated(null);
+        setIsCarriedOver(carried);
+        return;
+      }
+
+      // Lógica Normal para naves individuales
       const record = records.find(r => r.month === selectedMonth && r.nave === selectedNave);
-      
       let targetRecord = record;
       let carried = false;
 
-      // 2. Si no hay registro para este mes, buscar el más reciente para esta nave (Plantilla)
       if (!record) {
         const previousRecords = records
           .filter(r => r.nave === selectedNave && r.month < selectedMonth)
@@ -99,37 +143,26 @@ export default function HeadcountDashboardPage() {
         const loadedData: any = {};
         POSICIONES.forEach(pos => {
           const posData = targetRecord!.data[pos];
+          const toInput = (val: any) => val === null || val === undefined ? "" : val;
           
-          const toInput = (val: number | null | undefined) => val === null || val === undefined ? "" : val;
-
-          // Soporte para migración de formatos antiguos si existieran
-          if (posData && typeof (posData.debe as any) === 'number') {
-             loadedData[pos] = {
-              debe: { t1: toInput(posData.debe as any), t2: "", t3: "" },
-              es: { t1: toInput(posData.es as any), t2: "", t3: "" },
-            };
-          } else {
-             loadedData[pos] = {
-              debe: {
-                t1: toInput(posData?.debe?.t1),
-                t2: toInput(posData?.debe?.t2),
-                t3: toInput(posData?.debe?.t3),
-              },
-              es: {
-                t1: toInput(posData?.es?.t1),
-                t2: toInput(posData?.es?.t2),
-                t3: toInput(posData?.es?.t3),
-              }
-            };
-          }
+          loadedData[pos] = {
+            debe: {
+              t1: toInput(posData?.debe?.t1),
+              t2: toInput(posData?.debe?.t2),
+              t3: toInput(posData?.debe?.t3),
+            },
+            es: {
+              t1: toInput(posData?.es?.t1),
+              t2: toInput(posData?.es?.t2),
+              t3: toInput(posData?.es?.t3),
+            }
+          };
         });
         setLocalData(loadedData);
-        // Si es heredado, no cargamos las notas del mes anterior para evitar confusión, solo la estructura
         setLocalNotes(carried ? "" : (targetRecord.notes || ""));
         setLastUpdated(carried ? null : targetRecord.updatedAt);
         setIsCarriedOver(carried);
       } else {
-        // Inicializar vacío si no hay registros previos en absoluto
         const initial: any = {};
         POSICIONES.forEach(pos => {
           initial[pos] = { debe: { t1: "", t2: "", t3: "" }, es: { t1: "", t2: "", t3: "" } };
@@ -209,6 +242,7 @@ export default function HeadcountDashboardPage() {
   }, [records, isLoaded, selectedMonth, chartNaveFilters]);
 
   const handleInputChange = (posicion: string, field: 'debe' | 'es', shift: 't1' | 't2' | 't3', value: string) => {
+    if (isReadOnly) return;
     const num = value === "" ? "" : parseInt(value);
     setLocalData(prev => ({
       ...prev,
@@ -223,6 +257,7 @@ export default function HeadcountDashboardPage() {
   };
 
   const handleSave = () => {
+    if (isReadOnly) return;
     const storageData: Record<string, HeadcountEntry> = {};
     POSICIONES.forEach(pos => {
       const posData = localData[pos];
@@ -270,7 +305,7 @@ export default function HeadcountDashboardPage() {
 
   const formattedDate = lastUpdated && isValid(parseISO(lastUpdated)) 
     ? format(parseISO(lastUpdated), 'dd MMM yyyy HH:mm', { locale: es }) 
-    : isCarriedOver ? 'Copiado de mes anterior' : 'No registrado en este mes';
+    : isCarriedOver ? 'Plantilla proyectada' : 'Sin cambios en este mes';
 
   return (
     <div className="min-h-screen bg-background pb-24 md:max-w-md md:mx-auto">
@@ -319,21 +354,30 @@ export default function HeadcountDashboardPage() {
               <Users className="w-5 h-5 text-slate-700" />
               <h2 className="text-lg font-bold text-primary font-headline">Estructura de Personal</h2>
             </div>
-            <Button 
-              onClick={handleSave}
-              size="sm"
-              className="h-8 bg-slate-800 hover:bg-slate-900 text-[10px] font-bold gap-2 rounded-lg"
-            >
-              <Save className="w-3.5 h-3.5" />
-              {lastUpdated ? 'Actualizar Mes' : 'Guardar Mes'}
-            </Button>
+            {!isReadOnly && (
+              <Button 
+                onClick={handleSave}
+                size="sm"
+                className="h-8 bg-slate-800 hover:bg-slate-900 text-[10px] font-bold gap-2 rounded-lg"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {lastUpdated ? 'Actualizar' : 'Guardar'}
+              </Button>
+            )}
+            {isReadOnly && (
+               <div className="text-[10px] font-black text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100 flex items-center gap-1.5 shadow-sm">
+                 <BarChart3 className="w-3 h-3" /> Resumen Global
+               </div>
+            )}
           </div>
 
           {isCarriedOver && (
             <div className="bg-blue-50 border border-blue-200 p-2.5 rounded-xl flex items-center gap-2 mb-2 animate-in fade-in slide-in-from-top-1">
               <Info className="h-4 w-4 text-blue-600 shrink-0" />
               <p className="text-[10px] font-bold text-blue-800 leading-tight">
-                Se cargaron datos del mes anterior. Presiona "Guardar Mes" para confirmar esta estructura en {format(parseISO(selectedMonth + '-01'), 'MMMM', { locale: es })}.
+                {isReadOnly 
+                  ? "Suma calculada basada en el último mes con información." 
+                  : "Plantilla cargada del mes anterior. Presiona 'Guardar' para confirmar."}
               </p>
             </div>
           )}
@@ -342,18 +386,18 @@ export default function HeadcountDashboardPage() {
             <CardHeader className="bg-slate-50 border-b py-3 px-4">
               <div className="flex items-center gap-2">
                 <Briefcase className="w-4 h-4 text-slate-600" />
-                <CardTitle className="text-[10px] font-black text-slate-700 uppercase tracking-tight">Plantilla Autorizada (T1-T2-T3)</CardTitle>
+                <CardTitle className="text-[9px] font-black text-slate-700 uppercase tracking-tight">Plantilla x Turno (T1-T2-T3)</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+                <table className="w-full text-left border-collapse table-fixed">
                   <thead>
                     <tr className="bg-slate-50/50 border-b">
-                      <th className="p-2 text-[9px] font-black uppercase text-slate-900 w-[30%]">Posición</th>
-                      <th className="p-2 text-[9px] font-black uppercase text-center text-blue-600">Debe</th>
-                      <th className="p-2 text-[9px] font-black uppercase text-center text-indigo-600">Es</th>
-                      <th className="p-2 text-[9px] font-black uppercase text-center text-slate-600 w-[20%]">Dif.</th>
+                      <th className="p-2 text-[8px] font-black uppercase text-slate-900 w-[28%]">Posición</th>
+                      <th className="p-2 text-[8px] font-black uppercase text-center text-blue-600 w-[25%]">Debe</th>
+                      <th className="p-2 text-[8px] font-black uppercase text-center text-indigo-600 w-[25%]">Es</th>
+                      <th className="p-2 text-[8px] font-black uppercase text-center text-slate-600 w-[22%]">Dif.</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -368,31 +412,31 @@ export default function HeadcountDashboardPage() {
 
                       return (
                         <tr key={pos} className="hover:bg-slate-50/50 transition-colors">
-                          <td className="p-2 text-[10px] font-bold text-slate-700 leading-tight">{pos}</td>
+                          <td className="p-2 text-[9px] font-bold text-slate-700 leading-tight truncate">{pos}</td>
                           <td className="p-0">
-                             <div className="flex items-center justify-center h-10">
-                                <Input type="number" placeholder="" value={posData?.debe?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't1', e.target.value)} className="h-full text-center text-[10px] p-0 border-0 bg-transparent text-blue-700 focus:ring-0 focus:outline-none w-full min-w-0" />
-                                <span className="text-slate-300 text-[10px]">-</span>
-                                <Input type="number" placeholder="" value={posData?.debe?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't2', e.target.value)} className="h-full text-center text-[10px] p-0 border-0 bg-transparent text-blue-700 focus:ring-0 focus:outline-none w-full min-w-0" />
-                                <span className="text-slate-300 text-[10px]">-</span>
-                                <Input type="number" placeholder="" value={posData?.debe?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't3', e.target.value)} className="h-full text-center text-[10px] p-0 border-0 bg-transparent text-blue-700 focus:ring-0 focus:outline-none w-full min-w-0" />
+                             <div className="flex items-center justify-center h-10 gap-x-0.5">
+                                <Input type="number" value={posData?.debe?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't1', e.target.value)} readOnly={isReadOnly} className={cn("h-full text-center text-[9px] p-0 border-0 bg-transparent focus:ring-0 w-full", isReadOnly ? "font-bold text-slate-900" : "text-blue-700")} />
+                                <span className="text-slate-300">-</span>
+                                <Input type="number" value={posData?.debe?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't2', e.target.value)} readOnly={isReadOnly} className={cn("h-full text-center text-[9px] p-0 border-0 bg-transparent focus:ring-0 w-full", isReadOnly ? "font-bold text-slate-900" : "text-blue-700")} />
+                                <span className="text-slate-300">-</span>
+                                <Input type="number" value={posData?.debe?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'debe', 't3', e.target.value)} readOnly={isReadOnly} className={cn("h-full text-center text-[9px] p-0 border-0 bg-transparent focus:ring-0 w-full", isReadOnly ? "font-bold text-slate-900" : "text-blue-700")} />
                              </div>
                           </td>
                           <td className="p-0">
-                             <div className="flex items-center justify-center h-10">
-                                <Input type="number" placeholder="" value={posData?.es?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't1', e.target.value)} className="h-full text-center text-[10px] p-0 border-0 bg-transparent text-indigo-700 focus:ring-0 focus:outline-none w-full min-w-0" />
-                                <span className="text-slate-300 text-[10px]">-</span>
-                                <Input type="number" placeholder="" value={posData?.es?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't2', e.target.value)} className="h-full text-center text-[10px] p-0 border-0 bg-transparent text-indigo-700 focus:ring-0 focus:outline-none w-full min-w-0" />
-                                <span className="text-slate-300 text-[10px]">-</span>
-                                <Input type="number" placeholder="" value={posData?.es?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't3', e.target.value)} className="h-full text-center text-[10px] p-0 border-0 bg-transparent text-indigo-700 focus:ring-0 focus:outline-none w-full min-w-0" />
+                             <div className="flex items-center justify-center h-10 gap-x-0.5">
+                                <Input type="number" value={posData?.es?.t1 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't1', e.target.value)} readOnly={isReadOnly} className={cn("h-full text-center text-[9px] p-0 border-0 bg-transparent focus:ring-0 w-full", isReadOnly ? "font-bold text-slate-900" : "text-indigo-700")} />
+                                <span className="text-slate-300">-</span>
+                                <Input type="number" value={posData?.es?.t2 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't2', e.target.value)} readOnly={isReadOnly} className={cn("h-full text-center text-[9px] p-0 border-0 bg-transparent focus:ring-0 w-full", isReadOnly ? "font-bold text-slate-900" : "text-indigo-700")} />
+                                <span className="text-slate-300">-</span>
+                                <Input type="number" value={posData?.es?.t3 ?? ""} onChange={(e) => handleInputChange(pos, 'es', 't3', e.target.value)} readOnly={isReadOnly} className={cn("h-full text-center text-[9px] p-0 border-0 bg-transparent focus:ring-0 w-full", isReadOnly ? "font-bold text-slate-900" : "text-indigo-700")} />
                              </div>
                           </td>
                           <td className="p-2 text-center">
-                            <div className="flex items-center justify-center text-[9px] font-bold h-10 whitespace-nowrap">
+                            <div className="flex items-center justify-center text-[8px] font-black h-10 whitespace-nowrap gap-x-0.5">
                               <span className={cn(diffColor(d1))}>{diff(d1)}</span>
-                              <span className="text-slate-300 mx-0.5">-</span>
+                              <span className="text-slate-300">-</span>
                               <span className={cn(diffColor(d2))}>{diff(d2)}</span>
-                              <span className="text-slate-300 mx-0.5">-</span>
+                              <span className="text-slate-300">-</span>
                               <span className={cn(diffColor(d3))}>{diff(d3)}</span>
                             </div>
                           </td>
@@ -402,9 +446,9 @@ export default function HeadcountDashboardPage() {
                   </tbody>
                   <tfoot className="bg-slate-100 border-t-2 border-slate-300">
                     <tr className="border-t">
-                      <td className="p-2 text-[9px] font-black text-slate-900 uppercase">Totales x Turno</td>
+                      <td className="p-2 text-[8px] font-black text-slate-900 uppercase">Totales x Turno</td>
                       <td className="p-2 text-center">
-                         <div className="h-7 flex items-center justify-center text-[10px] font-black gap-x-1">
+                         <div className="h-7 flex items-center justify-center text-[9px] font-black gap-x-1">
                            <span className="text-blue-700">{shiftTotals.debe.t1}</span>
                            <span className="text-slate-400">-</span>
                            <span className="text-blue-700">{shiftTotals.debe.t2}</span>
@@ -413,7 +457,7 @@ export default function HeadcountDashboardPage() {
                          </div>
                       </td>
                       <td className="p-2 text-center">
-                         <div className="h-7 flex items-center justify-center text-[10px] font-black gap-x-1">
+                         <div className="h-7 flex items-center justify-center text-[9px] font-black gap-x-1">
                            <span className="text-indigo-700">{shiftTotals.es.t1}</span>
                            <span className="text-slate-400">-</span>
                            <span className="text-indigo-700">{shiftTotals.es.t2}</span>
@@ -422,7 +466,7 @@ export default function HeadcountDashboardPage() {
                          </div>
                       </td>
                       <td className="p-2 text-center">
-                        <div className="h-7 flex items-center justify-center text-[9px] font-black gap-x-1">
+                        <div className="h-7 flex items-center justify-center text-[8px] font-black gap-x-1">
                           <span className={cn(shiftTotals.diferencia.t1 < 0 ? "text-red-700" : shiftTotals.diferencia.t1 > 0 ? "text-green-700" : "text-slate-600")}>
                             {shiftTotals.diferencia.t1 > 0 ? `+${shiftTotals.diferencia.t1}` : shiftTotals.diferencia.t1}
                           </span>
@@ -438,12 +482,12 @@ export default function HeadcountDashboardPage() {
                       </td>
                     </tr>
                     <tr className="bg-slate-200 border-t-2 border-slate-300">
-                      <td className="p-2 text-[10px] font-black text-slate-900 uppercase">Total General</td>
-                      <td className="p-2 text-sm font-black text-center text-blue-700">{shiftTotals.grandTotal.debe}</td>
-                      <td className="p-2 text-sm font-black text-center text-indigo-700">{shiftTotals.grandTotal.es}</td>
+                      <td className="p-2 text-[9px] font-black text-slate-900 uppercase">Total General</td>
+                      <td className="p-2 text-xs font-black text-center text-blue-700">{shiftTotals.grandTotal.debe}</td>
+                      <td className="p-2 text-xs font-black text-center text-indigo-700">{shiftTotals.grandTotal.es}</td>
                       <td className="p-2 text-center">
                         <div className={cn(
-                          "h-8 flex items-center justify-center rounded-lg font-black text-sm",
+                          "h-8 flex items-center justify-center rounded-lg font-black text-xs",
                           shiftTotals.grandTotal.diferencia < 0 ? "bg-red-100 text-red-800" : 
                           shiftTotals.grandTotal.diferencia > 0 ? "bg-green-100 text-green-800" : 
                           "bg-slate-300 text-slate-700"
@@ -473,6 +517,7 @@ export default function HeadcountDashboardPage() {
                   placeholder="Ej: Nave 4 se necesita el cambio de puesto de Juan Pérez que pasa a ser supervisor."
                   value={localNotes}
                   onChange={(e) => setLocalNotes(e.target.value)}
+                  readOnly={isReadOnly}
                   className="min-h-[80px] text-xs resize-none border-indigo-100 focus-visible:ring-indigo-500"
                 />
               </div>
@@ -482,14 +527,16 @@ export default function HeadcountDashboardPage() {
                   <Clock className="w-3 h-3" />
                   Actualizado: {formattedDate}
                 </div>
-                <Button 
-                  size="sm" 
-                  variant="ghost" 
-                  className="h-7 text-[9px] font-black uppercase text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
-                  onClick={handleSave}
-                >
-                  Guardar Comentario
-                </Button>
+                {!isReadOnly && (
+                  <Button 
+                    size="sm" 
+                    variant="ghost" 
+                    className="h-7 text-[9px] font-black uppercase text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+                    onClick={handleSave}
+                  >
+                    Guardar
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -506,7 +553,7 @@ export default function HeadcountDashboardPage() {
                   <PopoverTrigger asChild>
                     <Button variant="outline" size="sm" className="h-7 text-[8px] bg-white/10 border-white/20 text-white font-bold gap-2">
                       <Filter className="h-3 w-3" />
-                      Filtrar Naves ({chartNaveFilters.length})
+                      Filtro ({chartNaveFilters.length})
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-[200px] p-2" align="end">
@@ -517,12 +564,12 @@ export default function HeadcountDashboardPage() {
                           variant="ghost" 
                           size="sm" 
                           className="h-6 text-[8px] px-2"
-                          onClick={() => setChartNaveFilters(NAVES)}
+                          onClick={() => setChartNaveFilters(NAVES.filter(n => n !== 'Todos'))}
                         >
                           Todas
                         </Button>
                       </div>
-                      {NAVES.map((nave) => (
+                      {NAVES.filter(n => n !== 'Todos').map((nave) => (
                         <div key={nave} className="flex items-center space-x-2 p-1 hover:bg-slate-50 rounded">
                           <Checkbox 
                             id={`chart-nave-${nave}`} 
@@ -620,7 +667,9 @@ export default function HeadcountDashboardPage() {
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex gap-3 items-start shadow-sm">
             <Info className="h-5 w-5 text-slate-600 shrink-0 mt-0.5" />
             <p className="text-[10px] text-muted-foreground leading-snug">
-              Este cuadro permite el control mensual de la estructura. Al cambiar de mes, se cargará la última información guardada como plantilla. Los cambios se guardan localmente en este dispositivo.
+              {isReadOnly 
+                ? "La vista 'Todos' es un resumen calculado de todas las naves. Para editar, selecciona una nave específica."
+                : "Al cambiar de mes, se cargará la última información guardada como plantilla. Los cambios se guardan localmente."}
             </p>
           </div>
         </section>
