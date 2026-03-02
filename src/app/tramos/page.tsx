@@ -19,7 +19,9 @@ import {
   Map,
   Layers,
   CheckCircle2,
-  ChevronDown
+  ChevronDown,
+  Box,
+  Hash
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -253,154 +255,148 @@ export default function TramosPage() {
           )}
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {localAreas.length === 0 ? (
             <Card className="border-dashed py-12 flex flex-col items-center justify-center text-muted-foreground bg-white">
               <Route className="w-10 h-10 opacity-10 mb-2" />
               <p className="text-xs font-bold uppercase tracking-widest text-center px-6">
-                Sin tramos registrados en esta nave
+                Sin tramos registrados
               </p>
             </Card>
           ) : (
             localAreas.map((area) => (
-              <Card key={area.id} className="shadow-sm border-none ring-1 ring-border overflow-hidden bg-white">
-                <CardHeader className="bg-slate-50 border-b py-3 px-4">
+              <Card key={area.id} className="shadow-sm border-none ring-1 ring-border overflow-hidden bg-white animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <CardHeader className="bg-slate-50 border-b py-2 px-4">
                   <div className="flex items-center justify-between gap-4">
-                    <div className="flex flex-col flex-1 gap-1">
-                      <div className="flex items-center gap-2">
-                        <Settings2 className="w-4 h-4 text-slate-500" />
-                        <Input 
-                          placeholder="Nombre del Área" 
-                          value={area.nombre}
-                          onChange={(e) => handleUpdateArea(area.id, 'nombre', e.target.value)}
-                          readOnly={isReadOnly}
-                          className="h-7 text-[11px] font-black uppercase border-none bg-transparent focus-visible:ring-0 p-0"
-                        />
-                      </div>
+                    <div className="flex items-center gap-3 flex-1">
                       <div className={cn(
-                        "text-[8px] font-black uppercase w-fit px-2 py-0.5 rounded-full ml-6",
-                        area.tipo === 'Ramal' ? "bg-blue-100 text-blue-700" :
-                        area.tipo === 'Mercado' ? "bg-orange-100 text-orange-700" :
-                        "bg-red-100 text-red-700"
-                      )}>
-                        {area.tipo}
-                      </div>
+                        "w-2.5 h-2.5 rounded-full shrink-0",
+                        area.tipo === 'Ramal' ? "bg-blue-500" :
+                        area.tipo === 'Mercado' ? "bg-orange-500" :
+                        "bg-red-500"
+                      )} />
+                      <Input 
+                        placeholder="NOMBRE ÁREA" 
+                        value={area.nombre}
+                        onChange={(e) => handleUpdateArea(area.id, 'nombre', e.target.value.toUpperCase())}
+                        readOnly={isReadOnly}
+                        className="h-8 text-[11px] font-black uppercase border-none bg-transparent focus-visible:ring-0 p-0"
+                      />
+                      <span className="text-[8px] font-black text-slate-400 uppercase tracking-tighter shrink-0">{area.tipo}</span>
                     </div>
                     {!isReadOnly && (
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-red-300 hover:text-red-500" onClick={() => handleRemoveArea(area.id)}>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-300 hover:text-red-500" onClick={() => handleRemoveArea(area.id)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     )}
                   </div>
                 </CardHeader>
-                <CardContent className="p-4 space-y-5">
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="w-1.5 h-3 bg-blue-500 rounded-full" />
-                      <span className="text-[9px] font-black text-blue-700 uppercase">Comisionado (Estanterías)</span>
+                <CardContent className="p-0">
+                  <div className="divide-y divide-slate-50">
+                    {/* Fila Comisionado */}
+                    <div className="p-3 bg-white">
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <span className="text-[9px] font-black text-blue-700 uppercase">Comisionado</span>
+                        <div className="h-px bg-blue-50 flex-1" />
+                      </div>
+                      <div className="grid grid-cols-4 gap-2">
+                        <div className="space-y-0.5">
+                          <Label className="text-[7px] font-black text-slate-400 uppercase leading-none">Estanterías</Label>
+                          <Input 
+                            placeholder="Detalle" 
+                            value={area.comisionado.estanterias}
+                            onChange={(e) => handleUpdateArea(area.id, 'comisionado.estanterias', e.target.value)}
+                            readOnly={isReadOnly}
+                            className="h-7 text-[9px] border-none bg-slate-50/50 p-1.5 focus-visible:ring-1 focus-visible:ring-blue-200"
+                          />
+                        </div>
+                        <div className="space-y-0.5">
+                          <Label className="text-[7px] font-black text-slate-400 uppercase leading-none">Niveles</Label>
+                          <Input 
+                            type="number"
+                            placeholder="0"
+                            value={area.comisionado.niveles}
+                            onChange={(e) => handleUpdateArea(area.id, 'comisionado.niveles', e.target.value)}
+                            readOnly={isReadOnly}
+                            className="h-7 text-[9px] font-bold text-center border-none bg-slate-50/50 p-0 focus-visible:ring-1 focus-visible:ring-blue-200"
+                          />
+                        </div>
+                        <div className="space-y-0.5">
+                          <Label className="text-[7px] font-black text-blue-600 uppercase leading-none text-center block">Pou</Label>
+                          <Input 
+                            type="number"
+                            placeholder="0"
+                            value={area.comisionado.pou}
+                            onChange={(e) => handleUpdateArea(area.id, 'comisionado.pou', e.target.value)}
+                            readOnly={isReadOnly}
+                            className="h-7 text-[10px] font-black text-blue-700 text-center border-none bg-blue-50/50 p-0 focus-visible:ring-1 focus-visible:ring-blue-300"
+                          />
+                        </div>
+                        <div className="space-y-0.5">
+                          <Label className="text-[7px] font-black text-blue-600 uppercase leading-none text-center block">NP</Label>
+                          <Input 
+                            type="number"
+                            placeholder="0"
+                            value={area.comisionado.np}
+                            onChange={(e) => handleUpdateArea(area.id, 'comisionado.np', e.target.value)}
+                            readOnly={isReadOnly}
+                            className="h-7 text-[10px] font-black text-blue-700 text-center border-none bg-blue-50/50 p-0 focus-visible:ring-1 focus-visible:ring-blue-300"
+                          />
+                        </div>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <Label className="text-[8px] font-black text-slate-400 uppercase">Detalle Estanterías</Label>
-                        <Input 
-                          placeholder="Ej: 20 Est." 
-                          value={area.comisionado.estanterias}
-                          onChange={(e) => handleUpdateArea(area.id, 'comisionado.estanterias', e.target.value)}
-                          readOnly={isReadOnly}
-                          className="h-8 text-[10px] border-slate-100"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-[8px] font-black text-slate-400 uppercase">Niveles</Label>
-                        <Input 
-                          type="number"
-                          placeholder="0"
-                          value={area.comisionado.niveles}
-                          onChange={(e) => handleUpdateArea(area.id, 'comisionado.niveles', e.target.value)}
-                          readOnly={isReadOnly}
-                          className="h-8 text-xs font-bold"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <Label className="text-[8px] font-black text-blue-600 uppercase">Pou</Label>
-                        <Input 
-                          type="number"
-                          placeholder="0"
-                          value={area.comisionado.pou}
-                          onChange={(e) => handleUpdateArea(area.id, 'comisionado.pou', e.target.value)}
-                          readOnly={isReadOnly}
-                          className="h-8 text-xs font-black text-blue-700"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-[8px] font-black text-blue-600 uppercase">NP</Label>
-                        <Input 
-                          type="number"
-                          placeholder="0"
-                          value={area.comisionado.np}
-                          onChange={(e) => handleUpdateArea(area.id, 'comisionado.np', e.target.value)}
-                          readOnly={isReadOnly}
-                          className="h-8 text-xs font-black text-blue-700"
-                        />
-                      </div>
-                    </div>
-                  </div>
 
-                  <div className="h-px bg-slate-100 w-full" />
-
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="w-1.5 h-3 bg-orange-500 rounded-full" />
-                      <span className="text-[9px] font-black text-orange-700 uppercase">GLT (Huellas)</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <Label className="text-[8px] font-black text-slate-400 uppercase">Huella de Pou</Label>
-                        <Input 
-                          type="number"
-                          placeholder="0"
-                          value={area.glt.huellaPou}
-                          onChange={(e) => handleUpdateArea(area.id, 'glt.huellaPou', e.target.value)}
-                          readOnly={isReadOnly}
-                          className="h-8 text-xs font-bold"
-                        />
+                    {/* Fila GLT */}
+                    <div className="p-3 bg-slate-50/30">
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <span className="text-[9px] font-black text-orange-700 uppercase">GLT (Huellas)</span>
+                        <div className="h-px bg-orange-50 flex-1" />
                       </div>
-                      <div className="space-y-1">
-                        <Label className="text-[8px] font-black text-slate-400 uppercase">Huella de Espera</Label>
-                        <Input 
-                          type="number"
-                          placeholder="0"
-                          value={area.glt.huellaEspera}
-                          onChange={(e) => handleUpdateArea(area.id, 'glt.huellaEspera', e.target.value)}
-                          readOnly={isReadOnly}
-                          className="h-8 text-xs font-bold"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <Label className="text-[8px] font-black text-orange-600 uppercase">Pou</Label>
-                        <Input 
-                          type="number"
-                          placeholder="0"
-                          value={area.glt.pou}
-                          onChange={(e) => handleUpdateArea(area.id, 'glt.pou', e.target.value)}
-                          readOnly={isReadOnly}
-                          className="h-8 text-xs font-black text-orange-700"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-[8px] font-black text-orange-600 uppercase">NP</Label>
-                        <Input 
-                          type="number"
-                          placeholder="0"
-                          value={area.glt.np}
-                          onChange={(e) => handleUpdateArea(area.id, 'glt.np', e.target.value)}
-                          readOnly={isReadOnly}
-                          className="h-8 text-xs font-black text-orange-700"
-                        />
+                      <div className="grid grid-cols-4 gap-2">
+                        <div className="space-y-0.5">
+                          <Label className="text-[7px] font-black text-slate-400 uppercase leading-none">H. Pou</Label>
+                          <Input 
+                            type="number"
+                            placeholder="0"
+                            value={area.glt.huellaPou}
+                            onChange={(e) => handleUpdateArea(area.id, 'glt.huellaPou', e.target.value)}
+                            readOnly={isReadOnly}
+                            className="h-7 text-[9px] font-bold text-center border-none bg-white p-0 focus-visible:ring-1 focus-visible:ring-orange-200"
+                          />
+                        </div>
+                        <div className="space-y-0.5">
+                          <Label className="text-[7px] font-black text-slate-400 uppercase leading-none">H. Espera</Label>
+                          <Input 
+                            type="number"
+                            placeholder="0"
+                            value={area.glt.huellaEspera}
+                            onChange={(e) => handleUpdateArea(area.id, 'glt.huellaEspera', e.target.value)}
+                            readOnly={isReadOnly}
+                            className="h-7 text-[9px] font-bold text-center border-none bg-white p-0 focus-visible:ring-1 focus-visible:ring-orange-200"
+                          />
+                        </div>
+                        <div className="space-y-0.5">
+                          <Label className="text-[7px] font-black text-orange-600 uppercase leading-none text-center block">Pou</Label>
+                          <Input 
+                            type="number"
+                            placeholder="0"
+                            value={area.glt.pou}
+                            onChange={(e) => handleUpdateArea(area.id, 'glt.pou', e.target.value)}
+                            readOnly={isReadOnly}
+                            className="h-7 text-[10px] font-black text-orange-700 text-center border-none bg-orange-50/50 p-0 focus-visible:ring-1 focus-visible:ring-orange-300"
+                          />
+                        </div>
+                        <div className="space-y-0.5">
+                          <Label className="text-[7px] font-black text-orange-600 uppercase leading-none text-center block">NP</Label>
+                          <Input 
+                            type="number"
+                            placeholder="0"
+                            value={area.glt.np}
+                            onChange={(e) => handleUpdateArea(area.id, 'glt.np', e.target.value)}
+                            readOnly={isReadOnly}
+                            className="h-7 text-[10px] font-black text-orange-700 text-center border-none bg-orange-50/50 p-0 focus-visible:ring-1 focus-visible:ring-orange-300"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -415,7 +411,7 @@ export default function TramosPage() {
           <p className="text-[10px] text-muted-foreground leading-snug">
             {isReadOnly 
               ? "Resumen consolidado de todos los tramos operativos registrados."
-              : "Registra ramales, mercados o estaciones. Los campos Pou y NP se totalizan automáticamente."}
+              : "La vista en lista técnica facilita la lectura de Pou y NP para cada área de la nave."}
           </p>
         </div>
       </div>
