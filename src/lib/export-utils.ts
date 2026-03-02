@@ -19,7 +19,15 @@ const triggerDownload = (blob: Blob, fileName: string) => {
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
-  document.body.removeChild(link);
+  
+  // Defer cleanup to avoid race conditions with React's DOM management
+  // and to ensure the browser has started the download before the URL is revoked.
+  setTimeout(() => {
+    if (document.body.contains(link)) {
+      document.body.removeChild(link);
+    }
+    URL.revokeObjectURL(url);
+  }, 100);
 };
 
 const getPuntosCSVContent = (puntos: Punto[]): string | null => {
