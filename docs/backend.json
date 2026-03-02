@@ -130,6 +130,30 @@
       },
       "required": ["id", "month", "nave", "data"]
     },
+    "EquipoMovilRecord": {
+      "title": "EquipoMovilRecord",
+      "type": "object",
+      "description": "Inventario de equipos móviles (Montacargas, Tractores) por nave y mes.",
+      "properties": {
+        "id": { "type": "string" },
+        "month": { "type": "string", "description": "Formato YYYY-MM" },
+        "nave": { "type": "string" },
+        "data": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "debe": { "type": "number" },
+              "es": { "type": "number" }
+            },
+            "required": ["debe", "es"]
+          }
+        },
+        "notes": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "month", "nave", "data"]
+    },
     "PlantillaEspecial": {
       "title": "PlantillaEspecial",
       "type": "object",
@@ -162,6 +186,10 @@
     "/users/{userId}/headcount/{hcId}": {
       "schema": { "$ref": "#/backend/entities/HeadcountRecord" },
       "description": "Stores Headcount structures locally."
+    },
+    "/users/{userId}/equipos_moviles/{eqId}": {
+      "schema": { "$ref": "#/backend/entities/EquipoMovilRecord" },
+      "description": "Stores Mobile Equipment inventory locally."
     },
     "/users/{userId}/plantillas_especiales/{plantillaId}": {
       "schema": { "$ref": "#/backend/entities/PlantillaEspecial" },

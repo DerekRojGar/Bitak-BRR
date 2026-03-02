@@ -110,6 +110,20 @@ export interface HeadcountRecord {
   updatedAt: string;
 }
 
+export interface EquipoMovilEntry {
+  debe: number | null;
+  es: number | null;
+}
+
+export interface EquipoMovilRecord {
+  id: string;
+  month: string; // YYYY-MM
+  nave: string;
+  data: Record<string, EquipoMovilEntry>;
+  notes?: string;
+  updatedAt: string;
+}
+
 export interface PlantillaEspecial {
   id: string;
   type: 'montajes' | 'hojalaterias';
