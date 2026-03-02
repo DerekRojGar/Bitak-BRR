@@ -15,7 +15,8 @@ import {
   Briefcase, 
   Construction, 
   Truck,
-  Route
+  Route,
+  Archive
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAdmin } from '@/context/AdminProvider';
@@ -28,11 +29,12 @@ const navItems = [
   { label: 'Tramos', href: '/tramos', icon: Route },
   { label: 'Especiales', href: '/especiales', icon: Construction },
   { label: 'KPIs', href: '/kpis', icon: BarChart3 },
-  { label: 'Nuevo', href: '/puntos/new', icon: PlusCircle },
   { label: 'Reporte', href: '/report', icon: ClipboardList },
+  { label: 'Backup', href: '/backup', icon: Archive },
 ];
 
 const adminNavItem = { label: 'Admin', href: '/admin', icon: Lock };
+const newNavItem = { label: 'Nuevo', href: '/puntos/new', icon: PlusCircle };
 
 export default function Navigation() {
   const pathname = usePathname();
@@ -45,7 +47,12 @@ export default function Navigation() {
 
   if (!isMounted) return null;
 
-  const allNavItems = [...navItems];
+  // Modificar la lista de items para insertar "Nuevo" en el centro en móviles
+  const mobileNavItems = [...navItems];
+  const middleIndex = Math.ceil(mobileNavItems.length / 2);
+  mobileNavItems.splice(middleIndex, 0, newNavItem);
+
+  const allNavItems = [...navItems, newNavItem];
   if (!isAdmin) {
     allNavItems.push(adminNavItem);
   }
@@ -55,6 +62,23 @@ export default function Navigation() {
       {allNavItems.map((item) => {
         const Icon = item.icon;
         const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+        
+        // Estilo especial para el botón "Nuevo"
+        if (item.href === '/puntos/new') {
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex flex-col items-center justify-center -translate-y-4 text-white bg-primary rounded-full h-16 w-16 shadow-xl border-4 border-background transition-transform active:scale-90"
+              )}
+            >
+              <Icon className="h-6 w-6" />
+              <span className="text-[8px] uppercase font-bold tracking-tight text-center">{item.label}</span>
+            </Link>
+          )
+        }
+        
         return (
           <Link
             key={item.href}
