@@ -24,7 +24,8 @@ import {
   Map,
   Layers,
   CheckCircle2,
-  X
+  X,
+  CheckSquare
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -32,6 +33,7 @@ import { cn } from '@/lib/utils';
 import { TramoArea, TramoTipo } from '@/lib/types';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Separator } from '@/components/ui/separator';
 
 const NAVES = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
 const TIPOS: TramoTipo[] = ['Ramal', 'Mercado', 'Estación'];
@@ -157,6 +159,26 @@ export default function TramosPage() {
     );
   };
 
+  const selectAll = () => {
+    setSelectedAreaIds(localAreas.map(a => a.id));
+  };
+
+  const selectByType = (tipo: TramoTipo) => {
+    const idsOfType = localAreas.filter(a => a.tipo === tipo).map(a => a.id);
+    setSelectedAreaIds(prev => {
+      const otherIds = prev.filter(id => !idsOfType.includes(id));
+      const allSelected = idsOfType.every(id => prev.includes(id));
+      // Si ya están todos los de ese tipo seleccionados, los quitamos. Si no, los añadimos todos.
+      return allSelected ? otherIds : Array.from(new Set([...prev, ...idsOfType]));
+    });
+  };
+
+  const isAllSelected = localAreas.length > 0 && selectedAreaIds.length === localAreas.length;
+  const isTypeSelected = (tipo: TramoTipo) => {
+    const areasOfType = localAreas.filter(a => a.tipo === tipo);
+    return areasOfType.length > 0 && areasOfType.every(a => selectedAreaIds.includes(a.id));
+  };
+
   if (!isMounted || !isLoaded) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -205,22 +227,48 @@ export default function TramosPage() {
                 <ChevronDown className="h-3 w-3 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[280px] p-2" align="start">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between p-2 border-b mb-1">
-                  <span className="text-[10px] font-black uppercase text-slate-500">Listado de Áreas</span>
-                  {selectedAreaIds.length > 0 && (
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      onClick={() => setSelectedAreaIds([])}
-                      className="h-6 text-[9px] text-red-500 font-bold p-0"
-                    >
-                      Limpiar
-                    </Button>
-                  )}
+            <PopoverContent className="w-[280px] p-0" align="start">
+              <div className="p-3 border-b bg-slate-50/50">
+                <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider">Opciones de Filtrado</span>
+              </div>
+              <div className="p-2 space-y-1">
+                {/* Master Toggles */}
+                <div 
+                  className="flex items-center space-x-2 p-2 hover:bg-slate-50 rounded-md transition-colors cursor-pointer group"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    isAllSelected ? setSelectedAreaIds([]) : selectAll();
+                  }}
+                >
+                  <Checkbox 
+                    id="filter-all" 
+                    checked={isAllSelected}
+                    onCheckedChange={(checked) => checked ? selectAll() : setSelectedAreaIds([])}
+                  />
+                  <label htmlFor="filter-all" className="text-[10px] font-black uppercase flex-1 cursor-pointer">TODAS LAS ÁREAS</label>
                 </div>
+                
+                <div className="grid grid-cols-3 gap-1 px-1 py-1">
+                  {TIPOS.map(tipo => (
+                    <Button 
+                      key={tipo}
+                      variant={isTypeSelected(tipo) ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => selectByType(tipo)}
+                      className="h-7 text-[8px] font-black uppercase px-1 gap-1"
+                    >
+                      {isTypeSelected(tipo) && <CheckSquare className="w-2.5 h-2.5" />}
+                      {tipo}S
+                    </Button>
+                  ))}
+                </div>
+
+                <Separator className="my-2" />
+                
                 <div className="max-h-60 overflow-y-auto pr-1">
+                  <div className="px-2 pb-2">
+                    <span className="text-[8px] font-bold text-muted-foreground uppercase">Selección Individual</span>
+                  </div>
                   {localAreas.length === 0 ? (
                     <p className="text-[10px] text-center py-4 text-muted-foreground italic">No hay áreas para filtrar</p>
                   ) : (
@@ -236,7 +284,7 @@ export default function TramosPage() {
                           onCheckedChange={() => toggleAreaSelection(area.id)}
                         />
                         <div className="flex-1 overflow-hidden">
-                           <p className="text-[10px] font-black uppercase truncate">{area.nombre || "Sin Nombre"}</p>
+                           <p className="text-[10px] font-black uppercase truncate leading-tight">{area.nombre || "Sin Nombre"}</p>
                            <p className="text-[8px] text-slate-400 font-bold uppercase">{area.tipo}</p>
                         </div>
                       </div>
