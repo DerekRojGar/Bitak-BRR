@@ -138,14 +138,16 @@ export interface TramoArea {
   nombre: string;
   tipo: TramoTipo;
   comisionado: {
-    info: string;
-    puntosUso: number | "";
-    numPartes: number | "";
+    estanterias: string;
+    niveles: number | "";
+    pou: number | "";
+    np: number | "";
   };
   glt: {
-    info: string;
-    puntosUso: number | "";
-    numPartes: number | "";
+    huellaPou: number | "";
+    huellaEspera: number | "";
+    pou: number | "";
+    np: number | "";
   };
 }
 
