@@ -20,12 +20,13 @@ const triggerDownload = (blob: Blob, fileName: string) => {
   document.body.appendChild(link);
   link.click();
   
-  // Defer cleanup to avoid race conditions with React's DOM management
-  // and to ensure the browser has started the download before the URL is revoked.
+  // Defer cleanup to avoid race conditions with React's DOM management.
+  // After the download is triggered, we safely remove the link.
   setTimeout(() => {
-    if (document.body.contains(link)) {
-      document.body.removeChild(link);
-    }
+    // Safely remove the link from its parent node.
+    // This prevents an error if the node was already removed by React's reconciliation.
+    link.parentNode?.removeChild(link);
+    // Revoke the object URL to free up memory.
     URL.revokeObjectURL(url);
   }, 100);
 };
