@@ -131,7 +131,7 @@ export interface PlantillaEspecial {
   updatedAt: string;
 }
 
-export type TramoTipo = 'Ramal' | 'Mercado' | 'Zona' | 'Estación';
+export type TramoTipo = 'Ramal' | 'Mercado' | 'Estación';
 
 export interface TramoArea {
   id: string;

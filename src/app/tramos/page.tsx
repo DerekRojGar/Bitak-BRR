@@ -34,7 +34,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Checkbox } from '@/components/ui/checkbox';
 
 const NAVES = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
-const TIPOS: TramoTipo[] = ['Ramal', 'Mercado', 'Zona', 'Estación'];
+const TIPOS: TramoTipo[] = ['Ramal', 'Mercado', 'Estación'];
 
 export default function TramosPage() {
   const { records, saveTramos, isLoaded } = useTramosStore();
@@ -66,7 +66,7 @@ export default function TramosPage() {
         });
 
         setLocalAreas(allAreas);
-        setSelectedAreaIds([]); // Reset selection on nave change
+        setSelectedAreaIds([]);
         return;
       }
 
@@ -76,7 +76,7 @@ export default function TramosPage() {
       } else {
         setLocalAreas([]);
       }
-      setSelectedAreaIds([]); // Reset selection on nave change
+      setSelectedAreaIds([]);
     }
   }, [records, isLoaded, selectedNave]);
 
@@ -89,20 +89,17 @@ export default function TramosPage() {
     const stats = {
       ramales: 0,
       mercados: 0,
-      zonas: 0,
       estaciones: 0,
+      total: filteredAreas.length,
       comisionado: { puntos: 0, partes: 0 },
       glt: { puntos: 0, partes: 0 }
     };
 
     filteredAreas.forEach(a => {
-      // Counts by type
       if (a.tipo === 'Ramal') stats.ramales++;
       if (a.tipo === 'Mercado') stats.mercados++;
-      if (a.tipo === 'Zona') stats.zonas++;
       if (a.tipo === 'Estación') stats.estaciones++;
 
-      // Sums
       stats.comisionado.puntos += (Number(a.comisionado.puntosUso) || 0);
       stats.comisionado.partes += (Number(a.comisionado.numPartes) || 0);
       stats.glt.puntos += (Number(a.glt.puntosUso) || 0);
@@ -194,7 +191,6 @@ export default function TramosPage() {
       </div>
 
       <div className="px-6 -mt-8 relative z-20 space-y-6">
-        {/* Filter Bar */}
         <div className="flex items-center gap-2 bg-white p-2 rounded-xl shadow-sm border border-slate-100">
           <Popover>
             <PopoverTrigger asChild>
@@ -262,7 +258,6 @@ export default function TramosPage() {
           )}
         </div>
 
-        {/* Summary Card */}
         <Card className="bg-slate-900 text-white border-none shadow-xl rounded-2xl overflow-hidden">
           <CardHeader className="bg-white/5 py-3 border-b border-white/10">
             <div className="flex items-center gap-2">
@@ -271,23 +266,21 @@ export default function TramosPage() {
             </div>
           </CardHeader>
           <CardContent className="p-4 space-y-4">
-            {/* Type Breakdown */}
             <div className="grid grid-cols-4 gap-2">
               {[
                 { label: 'Ramales', val: summaryStats.ramales, icon: Factory, color: 'text-blue-400' },
                 { label: 'Mercados', val: summaryStats.mercados, icon: Map, color: 'text-orange-400' },
-                { label: 'Zonas', val: summaryStats.zonas, icon: Layers, color: 'text-green-400' },
-                { label: 'Estaciones', val: summaryStats.estaciones, icon: MapPin, color: 'text-red-400' }
+                { label: 'Estaciones', val: summaryStats.estaciones, icon: MapPin, color: 'text-red-400' },
+                { label: 'Total Áreas', val: summaryStats.total, icon: Layers, color: 'text-indigo-400' }
               ].map(item => (
-                <div key={item.label} className="flex flex-col items-center bg-white/5 p-2 rounded-xl border border-white/10">
+                <div key={item.label} className="flex flex-col items-center bg-white/5 p-2 rounded-xl border border-white/10 text-center">
                   <item.icon className={cn("w-3.5 h-3.5 mb-1", item.color)} />
                   <span className="text-sm font-black">{item.val}</span>
-                  <span className="text-[7px] font-black uppercase opacity-60 truncate">{item.label}</span>
+                  <span className="text-[7px] font-black uppercase opacity-60 truncate w-full px-1">{item.label}</span>
                 </div>
               ))}
             </div>
 
-            {/* Totals Section */}
             <div className="grid grid-cols-2 gap-4 pt-2 border-t border-white/10">
                <div className="space-y-3">
                   <div className="flex items-center gap-1.5">
@@ -394,7 +387,6 @@ export default function TramosPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="p-4 space-y-4">
-                  {/* Comisionado Section */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 mb-1">
                       <div className="w-1.5 h-3 bg-blue-500 rounded-full" />
@@ -437,7 +429,6 @@ export default function TramosPage() {
 
                   <div className="h-px bg-slate-100 w-full" />
 
-                  {/* GLT Section */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 mb-1">
                       <div className="w-1.5 h-3 bg-orange-500 rounded-full" />
