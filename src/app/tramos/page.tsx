@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useTramosStore } from '@/lib/tramos-store';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -14,17 +14,17 @@ import {
   Trash2, 
   Info, 
   MapPin, 
-  Settings2,
   Factory,
   Map,
   Layers,
   CheckCircle2,
-  ChevronDown,
-  Box,
-  Hash
+  Filter,
+  ChevronDown
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { TramoArea, TramoTipo } from '@/lib/types';
 
@@ -37,6 +37,7 @@ export default function TramosPage() {
   const [isMounted, setIsMounted] = useState(false);
   const [selectedNave, setSelectedNave] = useState(NAVES[0]);
   const [localAreas, setLocalAreas] = useState<TramoArea[]>([]);
+  const [typeFilters, setTypeFilters] = useState<TramoTipo[]>(TIPOS);
 
   const isReadOnly = selectedNave === 'Todos';
 
@@ -72,17 +73,21 @@ export default function TramosPage() {
     }
   }, [records, isLoaded, selectedNave]);
 
+  const filteredAreas = useMemo(() => {
+    return localAreas.filter(a => typeFilters.includes(a.tipo));
+  }, [localAreas, typeFilters]);
+
   const summaryStats = useMemo(() => {
     const stats = {
       ramales: 0,
       mercados: 0,
       estaciones: 0,
-      total: localAreas.length,
+      total: filteredAreas.length,
       comisionado: { pou: 0, np: 0 },
       glt: { pou: 0, np: 0 }
     };
 
-    localAreas.forEach(a => {
+    filteredAreas.forEach(a => {
       if (a.tipo === 'Ramal') stats.ramales++;
       if (a.tipo === 'Mercado') stats.mercados++;
       if (a.tipo === 'Estación') stats.estaciones++;
@@ -94,7 +99,7 @@ export default function TramosPage() {
     });
 
     return stats;
-  }, [localAreas]);
+  }, [filteredAreas]);
 
   const handleAddArea = (tipo: TramoTipo) => {
     const newArea: TramoArea = {
@@ -105,6 +110,10 @@ export default function TramosPage() {
       glt: { huellaPou: '', huellaEspera: '', pou: '', np: '' }
     };
     setLocalAreas([...localAreas, newArea]);
+    // Asegurar que el filtro incluya el nuevo tipo si se agregó
+    if (!typeFilters.includes(tipo)) {
+      setTypeFilters(prev => [...prev, tipo]);
+    }
   };
 
   const handleUpdateArea = (id: string, fieldPath: string, value: any) => {
@@ -126,6 +135,16 @@ export default function TramosPage() {
 
   const handleRemoveArea = (id: string) => {
     setLocalAreas(prev => prev.filter(a => a.id !== id));
+  };
+
+  const toggleTypeFilter = (tipo: TramoTipo) => {
+    setTypeFilters(prev => 
+      prev.includes(tipo) ? prev.filter(t => t !== tipo) : [...prev, tipo]
+    );
+  };
+
+  const selectAllFilters = () => {
+    setTypeFilters(TIPOS);
   };
 
   const handleSave = () => {
@@ -173,9 +192,41 @@ export default function TramosPage() {
       <div className="px-6 -mt-8 relative z-20 space-y-6">
         <Card className="bg-slate-900 text-white border-none shadow-xl rounded-2xl overflow-hidden">
           <CardHeader className="bg-white/5 py-3 border-b border-white/10">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-indigo-400" />
-              <CardTitle className="text-[10px] font-black uppercase tracking-widest text-white/80">Resumen Operativo</CardTitle>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Layers className="w-4 h-4 text-indigo-400" />
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-white/80">Resumen Operativo</CardTitle>
+              </div>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-7 text-[8px] font-black uppercase bg-white/10 text-white border border-white/20 hover:bg-white/20 rounded-lg gap-1.5">
+                    <Filter className="w-3 h-3" />
+                    Filtrar {typeFilters.length < TIPOS.length && `(${typeFilters.length})`}
+                    <ChevronDown className="w-3 h-3 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[180px] p-2" align="end">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between border-b pb-1.5 mb-1.5">
+                      <span className="text-[9px] font-black uppercase text-slate-500">Filtrar por Tipo</span>
+                      <Button variant="ghost" size="sm" className="h-5 text-[8px] font-bold px-1.5" onClick={selectAllFilters}>Todas</Button>
+                    </div>
+                    {TIPOS.map(tipo => (
+                      <div key={tipo} className="flex items-center space-x-2 p-1 hover:bg-slate-50 rounded-md transition-colors">
+                        <Checkbox 
+                          id={`filter-${tipo}`} 
+                          checked={typeFilters.includes(tipo)}
+                          onCheckedChange={() => toggleTypeFilter(tipo)}
+                        />
+                        <label htmlFor={`filter-${tipo}`} className="text-[10px] font-black uppercase leading-none cursor-pointer flex-1">
+                          {tipo}s
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
           </CardHeader>
           <CardContent className="p-4 space-y-4">
@@ -256,15 +307,15 @@ export default function TramosPage() {
         </div>
 
         <div className="space-y-3">
-          {localAreas.length === 0 ? (
+          {filteredAreas.length === 0 ? (
             <Card className="border-dashed py-12 flex flex-col items-center justify-center text-muted-foreground bg-white">
               <Route className="w-10 h-10 opacity-10 mb-2" />
               <p className="text-xs font-bold uppercase tracking-widest text-center px-6">
-                Sin tramos registrados
+                {typeFilters.length < TIPOS.length ? "No hay áreas del tipo seleccionado" : "Sin tramos registrados"}
               </p>
             </Card>
           ) : (
-            localAreas.map((area) => (
+            filteredAreas.map((area) => (
               <Card key={area.id} className="shadow-sm border-none ring-1 ring-border overflow-hidden bg-white animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <CardHeader className="bg-slate-50 border-b py-2 px-4">
                   <div className="flex items-center justify-between gap-4">
@@ -293,7 +344,6 @@ export default function TramosPage() {
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="divide-y divide-slate-50">
-                    {/* Fila Comisionado */}
                     <div className="p-3 bg-white">
                       <div className="flex items-center gap-1.5 mb-2">
                         <span className="text-[9px] font-black text-blue-700 uppercase">Comisionado</span>
@@ -346,7 +396,6 @@ export default function TramosPage() {
                       </div>
                     </div>
 
-                    {/* Fila GLT */}
                     <div className="p-3 bg-slate-50/30">
                       <div className="flex items-center gap-1.5 mb-2">
                         <span className="text-[9px] font-black text-orange-700 uppercase">GLT (Huellas)</span>
@@ -411,7 +460,7 @@ export default function TramosPage() {
           <p className="text-[10px] text-muted-foreground leading-snug">
             {isReadOnly 
               ? "Resumen consolidado de todos los tramos operativos registrados."
-              : "La vista en lista técnica facilita la lectura de Pou y NP para cada área de la nave."}
+              : "La vista en lista técnica facilita la lectura de Pou y NP para cada área de la nave. Utiliza el filtro en el resumen para visualizar tipos específicos."}
           </p>
         </div>
       </div>
