@@ -7,9 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { BarChart3, Loader2, Save, Info, Target, LayoutGrid } from 'lucide-react';
+import { BarChart3, Loader2, Save, Info, Target, LayoutGrid, FileSpreadsheet } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { exportKpisToCSV } from '@/lib/export-utils';
 
 const DEFAULT_KPIS = [
   { nave: 'Nave 04', verde: '300 a 250', amarillo: '245 a 220', rojo: '230 a 200' },
@@ -67,6 +68,10 @@ export default function KpiDashboardPage() {
     });
   };
 
+  const handleExportExcel = () => {
+    exportKpisToCSV(kpis);
+  };
+
   if (!isMounted || !isLoaded) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -81,14 +86,25 @@ export default function KpiDashboardPage() {
       <div className="bg-indigo-900 pt-12 pb-20 px-6 rounded-b-[2.5rem] shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />
         
-        <div className="flex items-center gap-3 relative z-10 mb-6">
-          <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
-            <BarChart3 className="text-white w-6 h-6" />
+        <div className="flex justify-between items-center relative z-10 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+              <BarChart3 className="text-white w-6 h-6" />
+            </div>
+            <div>
+              <p className="text-white/70 text-xs font-medium">Panel de Control</p>
+              <h1 className="text-white text-xl font-bold font-headline">Indicadores KPI</h1>
+            </div>
           </div>
-          <div>
-            <p className="text-white/70 text-xs font-medium">Panel de Control</p>
-            <h1 className="text-white text-xl font-bold font-headline">Indicadores KPI</h1>
-          </div>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={handleExportExcel}
+            className="h-8 w-8 p-0 bg-white/10 text-white hover:bg-white/20 border border-white/20 rounded-full"
+            disabled={kpis.length === 0}
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+          </Button>
         </div>
       </div>
 

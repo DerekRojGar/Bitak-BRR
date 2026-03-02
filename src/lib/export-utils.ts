@@ -1,4 +1,4 @@
-import { Punto, RegistroOperativo, TramoRecord, HeadcountRecord, EquipoMovilRecord, PlantillaEspecial } from './types';
+import { Punto, RegistroOperativo, TramoRecord, HeadcountRecord, EquipoMovilRecord, PlantillaEspecial, KpiLogistica } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
 
 /**
@@ -424,6 +424,51 @@ export function exportPlantillasToCSV(records: PlantillaEspecial[]) {
   const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
   link.setAttribute('href', url);
   link.setAttribute('download', `Plantillas_Especiales_${timestamp}.csv`);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+/**
+ * Exporta la configuración de KPIs a CSV optimizado para Excel.
+ */
+export function exportKpisToCSV(records: KpiLogistica[]) {
+  if (!records || records.length === 0) return;
+
+  const headers = [
+    'Nave',
+    'Rango Verde',
+    'Rango Amarillo',
+    'Rango Rojo',
+    'Ultima Actualización'
+  ];
+
+  const rows = records.map(r => {
+    const rowValues = [
+      r.nave,
+      r.verde,
+      r.amarillo,
+      r.rojo,
+      r.updatedAt ? format(parseISO(r.updatedAt), 'yyyy-MM-dd HH:mm') : ''
+    ];
+    return rowValues.map(escapeCsvValue).join(',');
+  });
+
+  const csvContent = [
+    'sep=,',
+    headers.map(escapeCsvValue).join(','),
+    ...rows
+  ].join('\r\n');
+
+  const BOM = '\uFEFF';
+  const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  
+  const link = document.createElement('a');
+  const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `Configuracion_KPIs_${timestamp}.csv`);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
