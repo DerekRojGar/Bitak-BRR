@@ -94,11 +94,11 @@ export default function TramosPage() {
     return stats;
   }, [localAreas]);
 
-  const handleAddArea = () => {
+  const handleAddArea = (tipo: TramoTipo) => {
     const newArea: TramoArea = {
       id: crypto.randomUUID(),
       nombre: '',
-      tipo: 'Ramal',
+      tipo,
       comisionado: { info: '', puntosUso: '', numPartes: '' },
       glt: { info: '', puntosUso: '', numPartes: '' }
     };
@@ -235,11 +235,18 @@ export default function TramosPage() {
             <h2 className="text-lg font-bold text-primary font-headline">Áreas a Cargo</h2>
           </div>
           {!isReadOnly && (
-            <div className="flex gap-2">
-              <Button onClick={handleAddArea} size="sm" variant="outline" className="h-8 text-[10px] font-bold border-slate-300">
-                <Plus className="w-3.5 h-3.5 mr-1" /> Añadir
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button onClick={() => handleAddArea('Ramal')} size="sm" variant="outline" className="h-7 text-[8px] font-black uppercase border-blue-200 text-blue-700 bg-blue-50/50">
+                + Ramal
               </Button>
-              <Button onClick={handleSave} size="sm" className="h-8 bg-slate-800 hover:bg-slate-900 text-[10px] font-bold">
+              <Button onClick={() => handleAddArea('Mercado')} size="sm" variant="outline" className="h-7 text-[8px] font-black uppercase border-orange-200 text-orange-700 bg-orange-50/50">
+                + Mercado
+              </Button>
+              <Button onClick={() => handleAddArea('Estación')} size="sm" variant="outline" className="h-7 text-[8px] font-black uppercase border-red-200 text-red-700 bg-red-50/50">
+                + Estación
+              </Button>
+              <div className="w-px h-6 bg-slate-200 mx-1" />
+              <Button onClick={handleSave} size="sm" className="h-7 bg-slate-800 hover:bg-slate-900 text-[9px] font-black uppercase">
                 <Save className="w-3.5 h-3.5 mr-1" /> Guardar
               </Button>
             </div>
@@ -253,7 +260,11 @@ export default function TramosPage() {
               <p className="text-xs font-bold uppercase tracking-widest text-center px-6">
                 Sin tramos registrados en esta nave
               </p>
-              {!isReadOnly && <Button variant="link" size="sm" onClick={handleAddArea} className="text-[10px] font-bold mt-2">Crear el primero</Button>}
+              {!isReadOnly && <div className="flex gap-2 mt-4">
+                 <Button variant="ghost" size="sm" onClick={() => handleAddArea('Ramal')} className="text-[8px] font-black uppercase">+ Ramal</Button>
+                 <Button variant="ghost" size="sm" onClick={() => handleAddArea('Mercado')} className="text-[8px] font-black uppercase">+ Mercado</Button>
+                 <Button variant="ghost" size="sm" onClick={() => handleAddArea('Estación')} className="text-[8px] font-black uppercase">+ Estación</Button>
+              </div>}
             </Card>
           ) : (
             localAreas.map((area) => (
@@ -263,32 +274,22 @@ export default function TramosPage() {
                     <div className="flex flex-col flex-1 gap-1">
                       <div className="flex items-center gap-2">
                         <Settings2 className="w-4 h-4 text-slate-500" />
-                        {isReadOnly ? (
-                          <span className="text-xs font-black text-slate-700 uppercase">{area.nombre}</span>
-                        ) : (
-                          <Input 
-                            placeholder="Nombre del Área" 
-                            value={area.nombre}
-                            onChange={(e) => handleUpdateArea(area.id, 'nombre', e.target.value)}
-                            className="h-7 text-[11px] font-black uppercase border-none bg-transparent focus-visible:ring-0 p-0"
-                          />
-                        )}
+                        <Input 
+                          placeholder="Nombre del Área" 
+                          value={area.nombre}
+                          onChange={(e) => handleUpdateArea(area.id, 'nombre', e.target.value)}
+                          readOnly={isReadOnly}
+                          className="h-7 text-[11px] font-black uppercase border-none bg-transparent focus-visible:ring-0 p-0"
+                        />
                       </div>
-                      {!isReadOnly && (
-                        <Select value={area.tipo} onValueChange={(v) => handleUpdateArea(area.id, 'tipo', v as TramoTipo)}>
-                           <SelectTrigger className="h-6 w-fit text-[8px] font-black uppercase bg-white/50 border-slate-200 py-0 px-2 rounded-full">
-                              <SelectValue />
-                           </SelectTrigger>
-                           <SelectContent>
-                              {TIPOS.map(t => <SelectItem key={t} value={t} className="text-[10px] uppercase">{t}</SelectItem>)}
-                           </SelectContent>
-                        </Select>
-                      )}
-                      {isReadOnly && (
-                        <span className="text-[8px] font-black uppercase text-indigo-500 bg-indigo-50 w-fit px-2 py-0.5 rounded-full ml-6">
-                          {area.tipo}
-                        </span>
-                      )}
+                      <div className={cn(
+                        "text-[8px] font-black uppercase w-fit px-2 py-0.5 rounded-full ml-6",
+                        area.tipo === 'Ramal' ? "bg-blue-100 text-blue-700" :
+                        area.tipo === 'Mercado' ? "bg-orange-100 text-orange-700" :
+                        "bg-red-100 text-red-700"
+                      )}>
+                        {area.tipo}
+                      </div>
                     </div>
                     {!isReadOnly && (
                       <Button variant="ghost" size="icon" className="h-7 w-7 text-red-300 hover:text-red-500" onClick={() => handleRemoveArea(area.id)}>
