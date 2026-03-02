@@ -1,4 +1,4 @@
-import { Punto, RegistroOperativo, TramoRecord, HeadcountRecord } from './types';
+import { Punto, RegistroOperativo, TramoRecord, HeadcountRecord, EquipoMovilRecord } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
 
 /**
@@ -325,6 +325,64 @@ export function exportHeadcountToCSV(records: HeadcountRecord[]) {
   const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
   link.setAttribute('href', url);
   link.setAttribute('download', `Bitacora_HC_${timestamp}.csv`);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+/**
+ * Exporta el reporte de Equipos Móviles a CSV optimizado para Excel.
+ */
+export function exportEquiposToCSV(records: EquipoMovilRecord[]) {
+  if (!records || records.length === 0) return;
+
+  const headers = [
+    'Mes',
+    'Nave',
+    'Equipo',
+    'Debe',
+    'Es',
+    'Diferencia',
+    'Notas',
+    'Ultima Actualización'
+  ];
+
+  const rows: string[] = [];
+
+  records.forEach(record => {
+    Object.entries(record.data).forEach(([equipo, entry]) => {
+      const debe = Number(entry.debe) || 0;
+      const es = Number(entry.es) || 0;
+
+      const rowValues = [
+        record.month,
+        record.nave,
+        equipo,
+        debe,
+        es,
+        es - debe,
+        record.notes || '',
+        record.updatedAt ? format(parseISO(record.updatedAt), 'yyyy-MM-dd HH:mm') : ''
+      ];
+      rows.push(rowValues.map(escapeCsvValue).join(','));
+    });
+  });
+
+  const csvContent = [
+    'sep=,',
+    headers.map(escapeCsvValue).join(','),
+    ...rows
+  ].join('\r\n');
+
+  const BOM = '\uFEFF';
+  const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  
+  const link = document.createElement('a');
+  const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `Inventario_Equipos_${timestamp}.csv`);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
