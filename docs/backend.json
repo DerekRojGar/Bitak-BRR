@@ -129,6 +129,18 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "month", "nave", "data"]
+    },
+    "PlantillaEspecial": {
+      "title": "PlantillaEspecial",
+      "type": "object",
+      "description": "Información textual sobre plantillas autorizadas para áreas especiales.",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["montajes", "hojalaterias"] },
+        "content": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "content"]
     }
   },
   "auth": {
@@ -150,6 +162,10 @@
     "/users/{userId}/headcount/{hcId}": {
       "schema": { "$ref": "#/backend/entities/HeadcountRecord" },
       "description": "Stores Headcount structures locally."
+    },
+    "/users/{userId}/plantillas_especiales/{plantillaId}": {
+      "schema": { "$ref": "#/backend/entities/PlantillaEspecial" },
+      "description": "Stores special personnel templates locally."
     }
   }
 }

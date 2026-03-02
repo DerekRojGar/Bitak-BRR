@@ -109,3 +109,10 @@ export interface HeadcountRecord {
   notes?: string;
   updatedAt: string;
 }
+
+export interface PlantillaEspecial {
+  id: string;
+  type: 'montajes' | 'hojalaterias';
+  content: string;
+  updatedAt: string;
+}
