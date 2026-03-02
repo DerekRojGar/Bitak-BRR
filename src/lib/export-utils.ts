@@ -1,4 +1,4 @@
-import { Punto, RegistroOperativo } from './types';
+import { Punto, RegistroOperativo, TramoRecord } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
 
 /**
@@ -194,6 +194,69 @@ export function exportOperativoToCSV(registros: RegistroOperativo[]) {
   const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
   link.setAttribute('href', url);
   link.setAttribute('download', `Reporte_Ausentismo_${timestamp}.csv`);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+/**
+ * Exporta el detalle de tramos y áreas a formato CSV optimizado para Excel.
+ */
+export function exportTramosToCSV(records: TramoRecord[]) {
+  if (!records || records.length === 0) return;
+
+  const headers = [
+    'Nave',
+    'Nombre del Área',
+    'Tipo de Área',
+    'Comisionado Estanterías',
+    'Comisionado Niveles',
+    'Comisionado Pou',
+    'Comisionado NP',
+    'GLT Huella Pou',
+    'GLT Huella Espera',
+    'GLT Pou',
+    'GLT NP',
+    'Ultima Actualización'
+  ];
+
+  const rows: string[] = [];
+
+  records.forEach(record => {
+    record.areas.forEach(area => {
+      const rowValues = [
+        record.nave,
+        area.nombre,
+        area.tipo,
+        area.comisionado.estanterias || '',
+        area.comisionado.niveles || '',
+        area.comisionado.pou || 0,
+        area.comisionado.np || 0,
+        area.glt.huellaPou || 0,
+        area.glt.huellaEspera || 0,
+        area.glt.pou || 0,
+        area.glt.np || 0,
+        record.updatedAt ? format(parseISO(record.updatedAt), 'yyyy-MM-dd HH:mm') : ''
+      ];
+      rows.push(rowValues.map(escapeCsvValue).join(','));
+    });
+  });
+
+  const csvContent = [
+    'sep=,',
+    headers.map(escapeCsvValue).join(','),
+    ...rows
+  ].join('\r\n');
+
+  const BOM = '\uFEFF';
+  const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  
+  const link = document.createElement('a');
+  const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `Inventario_Tramos_${timestamp}.csv`);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();

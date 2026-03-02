@@ -19,7 +19,8 @@ import {
   Layers,
   CheckCircle2,
   Filter,
-  ChevronDown
+  ChevronDown,
+  FileSpreadsheet
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -27,6 +28,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { TramoArea, TramoTipo } from '@/lib/types';
+import { exportTramosToCSV } from '@/lib/export-utils';
 
 const NAVES = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
 const TIPOS: TramoTipo[] = ['Ramal', 'Mercado', 'Estación'];
@@ -161,6 +163,11 @@ export default function TramosPage() {
     });
   };
 
+  const handleExportExcel = () => {
+    const toExport = isReadOnly ? records : records.filter(r => r.nave === selectedNave);
+    exportTramosToCSV(toExport);
+  };
+
   if (!isMounted || !isLoaded) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -174,14 +181,25 @@ export default function TramosPage() {
       <div className="bg-slate-700 pt-12 pb-20 px-6 rounded-b-[2.5rem] shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
         
-        <div className="flex items-center gap-3 relative z-10 mb-6">
-          <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
-            <Route className="text-white w-6 h-6" />
+        <div className="flex justify-between items-center relative z-10 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+              <Route className="text-white w-6 h-6" />
+            </div>
+            <div>
+              <p className="text-white/70 text-xs font-medium">Estructura Operativa</p>
+              <h1 className="text-white text-xl font-bold font-headline">Tramos y Áreas</h1>
+            </div>
           </div>
-          <div>
-            <p className="text-white/70 text-xs font-medium">Estructura Operativa</p>
-            <h1 className="text-white text-xl font-bold font-headline">Tramos y Áreas</h1>
-          </div>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={handleExportExcel}
+            className="h-8 w-8 p-0 bg-white/10 text-white hover:bg-white/20 border border-white/20 rounded-full"
+            disabled={localAreas.length === 0}
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+          </Button>
         </div>
 
         <Select value={selectedNave} onValueChange={setSelectedNave}>
