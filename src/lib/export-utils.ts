@@ -1,4 +1,4 @@
-import { Punto, RegistroOperativo, TramoRecord } from './types';
+import { Punto, RegistroOperativo, TramoRecord, HeadcountRecord } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
 
 /**
@@ -257,6 +257,74 @@ export function exportTramosToCSV(records: TramoRecord[]) {
   const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
   link.setAttribute('href', url);
   link.setAttribute('download', `Inventario_Tramos_${timestamp}.csv`);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+/**
+ * Exporta el reporte de Headcount a CSV optimizado para Excel.
+ */
+export function exportHeadcountToCSV(records: HeadcountRecord[]) {
+  if (!records || records.length === 0) return;
+
+  const headers = [
+    'Mes',
+    'Nave',
+    'Posición',
+    'Debe T1',
+    'Debe T2',
+    'Debe T3',
+    'Es T1',
+    'Es T2',
+    'Es T3',
+    'Dif T1',
+    'Dif T2',
+    'Dif T3',
+    'Notas',
+    'Ultima Actualización'
+  ];
+
+  const rows: string[] = [];
+
+  records.forEach(record => {
+    Object.entries(record.data).forEach(([pos, entry]) => {
+      const d1 = Number(entry.debe.t1) || 0;
+      const d2 = Number(entry.debe.t2) || 0;
+      const d3 = Number(entry.debe.t3) || 0;
+      const e1 = Number(entry.es.t1) || 0;
+      const e2 = Number(entry.es.t2) || 0;
+      const e3 = Number(entry.es.t3) || 0;
+
+      const rowValues = [
+        record.month,
+        record.nave,
+        pos,
+        d1, d2, d3,
+        e1, e2, e3,
+        e1 - d1, e2 - d2, e3 - d3,
+        record.notes || '',
+        record.updatedAt ? format(parseISO(record.updatedAt), 'yyyy-MM-dd HH:mm') : ''
+      ];
+      rows.push(rowValues.map(escapeCsvValue).join(','));
+    });
+  });
+
+  const csvContent = [
+    'sep=,',
+    headers.map(escapeCsvValue).join(','),
+    ...rows
+  ].join('\r\n');
+
+  const BOM = '\uFEFF';
+  const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  
+  const link = document.createElement('a');
+  const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `Bitacora_HC_${timestamp}.csv`);
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();

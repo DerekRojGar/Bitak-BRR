@@ -23,7 +23,8 @@ import {
   BarChart3, 
   Filter, 
   CheckSquare, 
-  Square 
+  Square,
+  FileSpreadsheet
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format, addMonths, subMonths, parseISO, isValid } from 'date-fns';
@@ -43,6 +44,7 @@ import {
   Cell
 } from 'recharts';
 import { HeadcountEntry } from '@/lib/types';
+import { exportHeadcountToCSV } from '@/lib/export-utils';
 
 const NAVES = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
 const POSICIONES = [
@@ -283,6 +285,11 @@ export default function HeadcountDashboardPage() {
     });
   };
 
+  const handleExportExcel = () => {
+    const toExport = isReadOnly ? records.filter(r => r.month === selectedMonth) : records.filter(r => r.month === selectedMonth && r.nave === selectedNave);
+    exportHeadcountToCSV(toExport);
+  };
+
   const changeMonth = (delta: number) => {
     const current = parseISO(selectedMonth + '-01');
     const next = delta > 0 ? addMonths(current, 1) : subMonths(current, 1);
@@ -312,14 +319,25 @@ export default function HeadcountDashboardPage() {
       <div className="bg-slate-900 pt-12 pb-20 px-6 rounded-b-[2.5rem] shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
         
-        <div className="flex items-center gap-3 relative z-10 mb-6">
-          <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
-            <Briefcase className="text-white w-6 h-6" />
+        <div className="flex justify-between items-center relative z-10 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+              <Briefcase className="text-white w-6 h-6" />
+            </div>
+            <div>
+              <p className="text-white/70 text-xs font-medium">Gestión de Talento</p>
+              <h1 className="text-white text-xl font-bold font-headline">Headcount (HC)</h1>
+            </div>
           </div>
-          <div>
-            <p className="text-white/70 text-xs font-medium">Gestión de Talento</p>
-            <h1 className="text-white text-xl font-bold font-headline">Headcount (HC)</h1>
-          </div>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={handleExportExcel}
+            className="h-8 w-8 p-0 bg-white/10 text-white hover:bg-white/20 border border-white/20 rounded-full"
+            disabled={records.length === 0}
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+          </Button>
         </div>
 
         <div className="flex flex-col gap-3 relative z-10">
