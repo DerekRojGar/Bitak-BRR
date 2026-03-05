@@ -20,11 +20,12 @@ const triggerDownload = (blob: Blob, fileName: string) => {
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
-  document.body.removeChild(link);
-  
-  // We revoke the object URL to free up memory, but after a delay
-  // to ensure the download has started.
+
+  // Use a timeout to clean up after the download has started.
+  // This prevents a race condition where the link is removed before the browser
+  // has processed the click event.
   setTimeout(() => {
+    document.body.removeChild(link);
     URL.revokeObjectURL(url);
   }, 100);
 };
