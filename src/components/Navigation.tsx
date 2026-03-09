@@ -16,13 +16,15 @@ import {
   Construction, 
   Truck,
   Route,
-  Archive
+  Archive,
+  List
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAdmin } from '@/context/AdminProvider';
 
 const navItems = [
   { label: 'Bitácora', href: '/', icon: LayoutDashboard },
+  { label: 'Listado', href: '/listado', icon: List },
   { label: 'Ausente', href: '/operativo', icon: Users },
   { label: 'HC', href: '/hc', icon: Briefcase },
   { label: 'Equipos', href: '/equipos', icon: Truck },
