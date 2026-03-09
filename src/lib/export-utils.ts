@@ -1,7 +1,17 @@
 
+
 import { Punto, RegistroOperativo, TramoRecord, HeadcountRecord, EquipoMovilRecord, PlantillaEspecial, KpiLogistica } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
 import JSZip from 'jszip';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+
+// Extend jsPDF type
+declare module 'jspdf' {
+  interface jsPDF {
+    autoTable: (options: any) => jsPDF;
+  }
+}
 
 const escapeCsvValue = (value: string | number | null | undefined): string => {
   if (value === null || value === undefined) return '';
@@ -25,7 +35,9 @@ const triggerDownload = (blob: Blob, fileName: string) => {
   // This prevents a race condition where the link is removed before the browser
   // has processed the click event.
   setTimeout(() => {
-    document.body.removeChild(link);
+    if (document.body.contains(link)) {
+        document.body.removeChild(link);
+    }
     URL.revokeObjectURL(url);
   }, 100);
 };
@@ -71,6 +83,78 @@ const getPuntosCSVContent = (puntos: Punto[]): string | null => {
 
   return ['sep=,', headers.map(escapeCsvValue).join(','), ...rows].join('\r\n');
 };
+
+const getSemaforoStatusForPDF = (punto: Punto, today: Date): string => {
+    if (punto.status === 'Closed') {
+      return 'Cerrado';
+    }
+    if (punto.targetClosureDate) {
+      const targetDate = startOfDay(parseISO(punto.targetClosureDate));
+      if (isValid(targetDate) && isBefore(targetDate, today)) {
+        return 'Vencido';
+      }
+    }
+    return 'En Tiempo';
+};
+
+const getPuntosPDFContent = (puntos: Punto[]) => {
+    if (!puntos || puntos.length === 0) return;
+
+    const doc = new jsPDF({ orientation: 'landscape' });
+    const today = new Date();
+    const timestamp = format(new Date(), 'yyyyMMdd_HHmm');
+    
+    const tableHeaders = ['#', 'Descripción', 'Nave', 'Responsable', 'Fecha Meta', 'Estado', 'Semáforo'];
+    
+    const tableData = puntos.map((punto, index) => [
+        index + 1,
+        punto.description,
+        punto.nave,
+        punto.responsable,
+        punto.targetClosureDate ? format(parseISO(punto.targetClosureDate), 'dd/MM/yyyy') : '-',
+        punto.status,
+        getSemaforoStatusForPDF(punto, today)
+    ]);
+
+    doc.setFontSize(18);
+    doc.text('Listado de Puntos de Seguimiento', 14, 22);
+    doc.setFontSize(11);
+    doc.setTextColor(100);
+    doc.text(`Generado: ${format(today, 'dd/MM/yyyy HH:mm')}`, 14, 28);
+  
+    doc.autoTable({
+      startY: 35,
+      head: [tableHeaders],
+      body: tableData,
+      theme: 'grid',
+      headStyles: { fillColor: [40, 58, 106] }, // Dark blue
+      styles: { fontSize: 8 },
+      columnStyles: { 0: { cellWidth: 10 } },
+      didDrawPage: (data: any) => {
+          // Footer
+          const pageCount = doc.getNumberOfPages();
+          doc.setFontSize(10);
+          doc.text(`Página ${data.pageNumber} de ${pageCount}`, data.settings.margin.left, doc.internal.pageSize.height - 10);
+      },
+      willDrawCell: (data: any) => {
+        if (data.section === 'body' && data.column.index === 6) { // Semaforo column
+            const semaforo = data.cell.raw as string;
+            if (semaforo === 'Vencido') {
+                doc.setTextColor(220, 38, 38); // red-600
+            } else if (semaforo === 'Cerrado') {
+                doc.setTextColor(22, 163, 74); // green-600
+            } else if (semaforo === 'En Tiempo') {
+                doc.setTextColor(202, 138, 4); // yellow-600
+            }
+        }
+      },
+      didDrawCell: () => {
+         doc.setTextColor(40, 40, 40); // Reset text color
+      }
+    });
+  
+    doc.save(`Listado_Puntos_${timestamp}.pdf`);
+}
 
 const getOperativoCSVContent = (registros: RegistroOperativo[]): string | null => {
   if (!registros || registros.length === 0) return null;
@@ -138,7 +222,8 @@ const createAndDownloadCSV = (content: string | null, baseFileName: string) => {
   triggerDownload(blob, `${baseFileName}_${timestamp}.csv`);
 };
 
-export function exportPuntosToCSV(puntos: Punto[]) { createAndDownloadCSV(getPuntosCSVContent(puntos), 'Bitacora_Puntos'); }
+export function exportPuntosToCSV(puntos: Punto[], baseFileName: string = 'Listado_Puntos') { createAndDownloadCSV(getPuntosCSVContent(puntos), baseFileName); }
+export function exportPuntosToPDF(puntos: Punto[]) { getPuntosPDFContent(puntos); }
 export function exportOperativoToCSV(registros: RegistroOperativo[]) { createAndDownloadCSV(getOperativoCSVContent(registros), 'Reporte_Ausentismo'); }
 export function exportTramosToCSV(records: TramoRecord[]) { createAndDownloadCSV(getTramosCSVContent(records), 'Inventario_Tramos'); }
 export function exportHeadcountToCSV(records: HeadcountRecord[]) { createAndDownloadCSV(getHeadcountCSVContent(records), 'Bitacora_HC'); }

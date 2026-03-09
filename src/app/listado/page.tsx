@@ -5,7 +5,7 @@ import { usePuntosStore } from '@/lib/puntos-store';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Search, AlertCircle, Timer, CheckCircle2, Loader2, ChevronsUpDown, ArrowUp, ArrowDown, Filter, ChevronDown } from 'lucide-react';
+import { Search, AlertCircle, Timer, CheckCircle2, Loader2, ChevronsUpDown, ArrowUp, ArrowDown, Filter, ChevronDown, FileSpreadsheet, File as FileIcon } from 'lucide-react';
 import { Punto, PuntoStatus, Nave } from '@/lib/types';
 import { format, parseISO, isBefore, startOfDay, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
+import { exportPuntosToCSV, exportPuntosToPDF } from '@/lib/export-utils';
 
 type SortKey = keyof Punto | 'semaforo';
 type SortDirection = 'asc' | 'desc';
@@ -117,6 +118,14 @@ export default function ListadoPage() {
     return sortDirection === 'asc' ? <ArrowUp className="h-3 w-3 ml-2" /> : <ArrowDown className="h-3 w-3 ml-2" />;
   }
 
+  const handleExportExcel = () => {
+    exportPuntosToCSV(sortedPuntos, 'Listado_Puntos');
+  };
+
+  const handleExportPDF = () => {
+      exportPuntosToPDF(sortedPuntos);
+  };
+
   if (!isMounted || !isLoaded) {
     return (
       <div className="h-screen flex items-center justify-center">
@@ -128,7 +137,31 @@ export default function ListadoPage() {
   return (
     <div className="p-4 pb-24 space-y-6 md:max-w-4xl md:mx-auto">
       <header className="space-y-4">
-        <h1 className="text-2xl font-bold text-primary font-headline">Listado de Puntos</h1>
+        <div className="flex justify-between items-center">
+            <h1 className="text-2xl font-bold text-primary font-headline">Listado de Puntos</h1>
+            <div className="flex items-center gap-2">
+                <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={handleExportExcel}
+                    className="h-9 gap-2 border-green-600 text-green-600 hover:bg-green-50 shadow-sm"
+                    disabled={sortedPuntos.length === 0}
+                >
+                    <FileSpreadsheet className="h-4 w-4" />
+                    Excel
+                </Button>
+                <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={handleExportPDF}
+                    className="h-9 gap-2 border-red-600 text-red-600 hover:bg-red-50 shadow-sm"
+                    disabled={sortedPuntos.length === 0}
+                >
+                    <FileIcon className="h-4 w-4" />
+                    PDF
+                </Button>
+            </div>
+        </div>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 

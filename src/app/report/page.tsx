@@ -119,7 +119,7 @@ export default function ReportPage() {
   }
 
   const handleExport = () => {
-    exportPuntosToCSV(puntos);
+    exportPuntosToCSV(puntos, 'Reporte_General_Puntos');
   };
 
   return (
