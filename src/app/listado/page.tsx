@@ -5,15 +5,25 @@ import { usePuntosStore } from '@/lib/puntos-store';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Search, AlertCircle, Timer, CheckCircle2, Loader2, ChevronsUpDown, ArrowUp, ArrowDown } from 'lucide-react';
-import { Punto, PuntoStatus } from '@/lib/types';
+import { Search, AlertCircle, Timer, CheckCircle2, Loader2, ChevronsUpDown, ArrowUp, ArrowDown, Filter, ChevronDown } from 'lucide-react';
+import { Punto, PuntoStatus, Nave } from '@/lib/types';
 import { format, parseISO, isBefore, startOfDay, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type SortKey = keyof Punto | 'semaforo';
 type SortDirection = 'asc' | 'desc';
+type TrafficStatus = 'Red' | 'Yellow' | 'Green';
+
+const NAVE_OPTIONS: Nave[] = ['Nave 04', 'Nave 84', 'Nave 81', 'Nave 102', 'Nave 103', 'Nave 109', 'Todos'];
+const TRAFFIC_OPTIONS: { value: TrafficStatus; label: string; icon: any; color: string }[] = [
+  { value: 'Red', label: 'Vencidos', icon: AlertCircle, color: 'text-red-600' },
+  { value: 'Yellow', label: 'En Tiempo', icon: Timer, color: 'text-yellow-600' },
+  { value: 'Green', label: 'Cerrados', icon: CheckCircle2, color: 'text-green-600' },
+];
 
 const statusColors: { [key in PuntoStatus]: string } = {
   'Open': 'bg-blue-100 text-blue-700 border-blue-200',
@@ -24,15 +34,15 @@ const statusColors: { [key in PuntoStatus]: string } = {
 
 const getSemaforo = (punto: Punto, today: Date) => {
     if (punto.status === 'Closed') {
-      return { color: 'bg-green-500', label: 'Cerrado', icon: CheckCircle2, sortValue: 3 };
+      return { color: 'bg-green-500', label: 'Cerrado', icon: CheckCircle2, sortValue: 3, trafficStatus: 'Green' as const };
     }
     if (punto.targetClosureDate) {
       const targetDate = startOfDay(parseISO(punto.targetClosureDate));
       if (isValid(targetDate) && isBefore(targetDate, today)) {
-        return { color: 'bg-red-500', label: 'Vencido', icon: AlertCircle, sortValue: 1 };
+        return { color: 'bg-red-500', label: 'Vencido', icon: AlertCircle, sortValue: 1, trafficStatus: 'Red' as const };
       }
     }
-    return { color: 'bg-yellow-400', label: 'En Tiempo', icon: Timer, sortValue: 2 };
+    return { color: 'bg-yellow-400', label: 'En Tiempo', icon: Timer, sortValue: 2, trafficStatus: 'Yellow' as const };
 };
 
 export default function ListadoPage() {
@@ -41,14 +51,39 @@ export default function ListadoPage() {
   const [sortKey, setSortKey] = useState<SortKey>('createdAt');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [isMounted, setIsMounted] = useState(false);
-  const [today, setToday] = useState<Date>(startOfDay(new Date()));
+  const [today, setToday] = useState<Date | null>(null);
+
+  const [naveFilters, setNaveFilters] = useState<Nave[]>([]);
+  const [trafficFilters, setTrafficFilters] = useState<TrafficStatus[]>([]);
 
   useEffect(() => {
     setIsMounted(true);
+    setToday(startOfDay(new Date()));
   }, []);
 
+  const toggleNaveFilter = (nave: Nave) => {
+    setNaveFilters(prev => 
+      prev.includes(nave) ? prev.filter(n => n !== nave) : [...prev, nave]
+    );
+  };
+
+  const toggleTrafficFilter = (status: TrafficStatus) => {
+    setTrafficFilters(prev => 
+      prev.includes(status) ? prev.filter(s => s !== status) : [...prev, status]
+    );
+  };
+
   const sortedPuntos = useMemo(() => {
-    let filtered = puntos.filter(p => p.description.toLowerCase().includes(search.toLowerCase()));
+    if (!isMounted || !today) return [];
+
+    let filtered = puntos
+      .filter(p => p.description.toLowerCase().includes(search.toLowerCase()))
+      .filter(p => naveFilters.length === 0 || naveFilters.includes(p.nave))
+      .filter(p => {
+        if (trafficFilters.length === 0) return true;
+        const { trafficStatus } = getSemaforo(p, today);
+        return trafficFilters.includes(trafficStatus);
+      });
 
     return filtered.sort((a, b) => {
       let valA: any;
@@ -66,7 +101,7 @@ export default function ListadoPage() {
       if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
       return 0;
     });
-  }, [puntos, search, sortKey, sortDirection, today]);
+  }, [puntos, search, sortKey, sortDirection, today, naveFilters, trafficFilters, isMounted]);
   
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -104,6 +139,98 @@ export default function ListadoPage() {
           />
         </div>
       </header>
+
+      <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <label className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider px-1">Naves</label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="w-full justify-between h-9 text-xs bg-card shadow-sm border-input">
+                  <span className="truncate">
+                    {naveFilters.length === 0 ? 'Todas' : `${naveFilters.length} Selecc.`}
+                  </span>
+                  <ChevronDown className="h-3 w-3 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[180px] p-2" align="start">
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2 pb-2 mb-2 border-b">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-6 text-[10px] w-full"
+                      onClick={() => setNaveFilters([])}
+                    >
+                      Limpiar todas
+                    </Button>
+                  </div>
+                  {NAVE_OPTIONS.map((nave) => (
+                    <div key={nave} className="flex items-center space-x-2 p-1 hover:bg-muted/50 rounded-md transition-colors">
+                      <Checkbox 
+                        id={`nave-${nave}`} 
+                        checked={naveFilters.includes(nave)}
+                        onCheckedChange={() => toggleNaveFilter(nave)}
+                      />
+                      <label 
+                        htmlFor={`nave-${nave}`}
+                        className="text-xs font-medium leading-none cursor-pointer flex-1"
+                      >
+                        {nave}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider px-1">Semáforo</label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="w-full justify-between h-9 text-xs bg-card shadow-sm border-input">
+                  <span className="truncate">
+                    {trafficFilters.length === 0 ? 'Todos' : `${trafficFilters.length} Selecc.`}
+                  </span>
+                  <ChevronDown className="h-3 w-3 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[180px] p-2" align="start">
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2 pb-2 mb-2 border-b">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-6 text-[10px] w-full"
+                      onClick={() => setTrafficFilters([])}
+                    >
+                      Limpiar todos
+                    </Button>
+                  </div>
+                  {TRAFFIC_OPTIONS.map((option) => (
+                    <div key={option.value} className="flex items-center space-x-2 p-1 hover:bg-muted/50 rounded-md transition-colors">
+                      <Checkbox 
+                        id={`traffic-${option.value}`} 
+                        checked={trafficFilters.includes(option.value)}
+                        onCheckedChange={() => toggleTrafficFilter(option.value)}
+                      />
+                      <label 
+                        htmlFor={`traffic-${option.value}`}
+                        className={cn(
+                          "flex items-center gap-2 text-xs font-medium leading-none cursor-pointer flex-1",
+                          option.color
+                        )}
+                      >
+                        <option.icon className="w-3 h-3" />
+                        {option.label}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+      </div>
 
       <div className="bg-card rounded-xl shadow-sm border overflow-hidden">
         <div className="overflow-x-auto">
@@ -157,6 +284,7 @@ export default function ListadoPage() {
                  </TableRow>
               ) : (
                 sortedPuntos.map((punto, index) => {
+                  if (!today) return null;
                   const semaforo = getSemaforo(punto, today);
                   return (
                     <TableRow key={punto.id}>
