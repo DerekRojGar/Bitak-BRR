@@ -88,6 +88,16 @@ export function usePuntosStore() {
     updateDocumentNonBlocking(docRef, updateData);
   };
   
+  const updatePuntoDescription = (id: string, description: string) => {
+    if (!firestore || !user) return;
+    const docRef = doc(firestore, 'users', user.uid, 'puntos_seguimiento', id);
+    const updateData = {
+      description,
+      updatedAt: new Date().toISOString(),
+    };
+    updateDocumentNonBlocking(docRef, updateData);
+  };
+
   const addFollowUp = (puntoId: string, followUpData: Omit<FollowUp, 'createdAt'>) => {
     if (!firestore || !user || !puntos) return;
     
@@ -123,6 +133,7 @@ export function usePuntosStore() {
     puntos: puntos || [],
     addPunto,
     updatePuntoStatus,
+    updatePuntoDescription,
     deletePunto,
     addFollowUp,
     isLoaded: !isLoading && !!user

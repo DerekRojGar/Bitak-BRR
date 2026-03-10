@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/alert"
 
 export default function HomePage() {
-  const { puntos, updatePuntoStatus, isLoaded, addFollowUp } = usePuntosStore();
+  const { puntos, updatePuntoStatus, isLoaded, addFollowUp, updatePuntoDescription } = usePuntosStore();
   const [currentShift, setCurrentShift] = useState<number | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   
@@ -172,6 +172,7 @@ export default function HomePage() {
                   punto={punto} 
                   onStatusChange={updatePuntoStatus} 
                   onAddFollowUp={addFollowUp}
+                  onDescriptionChange={updatePuntoDescription}
                 />
               ))
             )}

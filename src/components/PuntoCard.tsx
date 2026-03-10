@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Punto, PuntoStatus, FollowUp } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle, UserCheck, MessageSquarePlus, MessageCircle, ShieldCheck, Image as ImageIcon } from 'lucide-react';
+import { Calendar, Clock, CheckCircle2, CircleDashed, Timer, Trash2, MapPin, User, MessageSquareText, AlertCircle, UserCheck, MessageSquarePlus, MessageCircle, ShieldCheck, Image as ImageIcon, Pen } from 'lucide-react';
 import { format, parseISO, isValid, isBefore, startOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
@@ -30,9 +30,10 @@ interface PuntoCardProps {
   onStatusChange?: (id: string, status: PuntoStatus, closingComment?: string, closedBy?: string, approvedBy?: string) => void;
   onDelete?: (id: string) => void;
   onAddFollowUp?: (puntoId: string, followUpData: Omit<FollowUp, 'createdAt'>) => void;
+  onDescriptionChange?: (id: string, description: string) => void;
 }
 
-export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollowUp }: PuntoCardProps) {
+export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollowUp, onDescriptionChange }: PuntoCardProps) {
   const { isAdmin } = useAdmin();
   const [isMounted, setIsMounted] = useState(false);
   const [isCloseDialogOpen, setCloseDialogOpen] = useState(false);
@@ -45,6 +46,9 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
   const [isFollowUpDialogOpen, setFollowUpDialogOpen] = useState(false);
   const [followUpComment, setFollowUpComment] = useState('');
   const [followUpCreatedBy, setFollowUpCreatedBy] = useState('');
+
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [newDescription, setNewDescription] = useState(punto.description);
 
   useEffect(() => {
     setIsMounted(true);
@@ -123,6 +127,13 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
     setFollowUpDialogOpen(false);
   };
 
+  const handleEditConfirm = () => {
+    if (onDescriptionChange && newDescription.trim() && newDescription.trim() !== punto.description) {
+      onDescriptionChange(punto.id, newDescription.trim());
+    }
+    setEditDialogOpen(false);
+  };
+
   return (
     <>
       <Card className="overflow-hidden border-l-4 shadow-sm relative" style={{ borderLeftColor: trafficLight.color.includes('bg-red-500') ? '#ef4444' : trafficLight.color.includes('bg-yellow-400') ? '#facc15' : trafficLight.color.includes('bg-green-500') ? '#22c55e' : '#cbd5e1' }}>
@@ -155,9 +166,19 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
               )}
             </div>
           </div>
-          <CardTitle className="text-lg leading-tight mt-2 font-headline">
-            {punto.description}
-          </CardTitle>
+          <div className="flex justify-between items-start gap-2">
+            <CardTitle className="text-lg leading-tight mt-2 font-headline flex-grow">
+              {punto.description}
+            </CardTitle>
+            {isAdmin && onDescriptionChange && (
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary shrink-0 mt-1" onClick={() => {
+                setNewDescription(punto.description);
+                setEditDialogOpen(true);
+              }}>
+                <Pen className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
           <div className="flex items-center gap-1.5 mt-1 text-[10px] text-muted-foreground font-semibold italic">
             <User className="w-3 h-3" /> Registrado por: <span className="text-primary not-italic">{punto.createdBy}</span>
           </div>
@@ -442,6 +463,41 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
               disabled={!followUpComment.trim() || !followUpCreatedBy.trim()}
             >
               Guardar Seguimiento
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Editar Descripción</DialogTitle>
+            <DialogDescription>
+              Modifica la descripción del punto de seguimiento. Este cambio actualizará la fecha de última modificación.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid w-full gap-2">
+              <Label htmlFor="edit-description" className="font-bold text-xs uppercase text-muted-foreground">Descripción del Punto</Label>
+              <Textarea
+                id="edit-description"
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                className="min-h-[120px]"
+                required
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline">Cancelar</Button>
+            </DialogClose>
+            <Button 
+              type="submit"
+              onClick={handleEditConfirm}
+              disabled={!newDescription.trim() || newDescription.trim() === punto.description}
+            >
+              Guardar Cambios
             </Button>
           </DialogFooter>
         </DialogContent>

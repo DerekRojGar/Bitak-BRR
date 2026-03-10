@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils';
 
 
 export default function ReportPage() {
-  const { puntos, isLoaded, updatePuntoStatus, addFollowUp } = usePuntosStore();
+  const { puntos, isLoaded, updatePuntoStatus, addFollowUp, updatePuntoDescription } = usePuntosStore();
   const [isMounted, setIsMounted] = useState(false);
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
@@ -280,6 +280,7 @@ export default function ReportPage() {
                                 punto={punto} 
                                 onStatusChange={updatePuntoStatus}
                                 onAddFollowUp={addFollowUp}
+                                onDescriptionChange={updatePuntoDescription}
                             />
                         ))
                     )}

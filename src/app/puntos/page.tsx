@@ -24,7 +24,7 @@ const TRAFFIC_OPTIONS: { value: TrafficStatus; label: string; icon: any; color: 
 ];
 
 export default function PuntosListPage() {
-  const { puntos, updatePuntoStatus, deletePunto, isLoaded, addFollowUp } = usePuntosStore();
+  const { puntos, updatePuntoStatus, deletePunto, isLoaded, addFollowUp, updatePuntoDescription } = usePuntosStore();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [naveFilters, setNaveFilters] = useState<Nave[]>([]);
@@ -214,6 +214,7 @@ export default function PuntosListPage() {
               onStatusChange={updatePuntoStatus}
               onDelete={deletePunto}
               onAddFollowUp={addFollowUp}
+              onDescriptionChange={updatePuntoDescription}
             />
           ))
         )}
