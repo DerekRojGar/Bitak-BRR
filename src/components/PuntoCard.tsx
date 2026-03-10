@@ -170,7 +170,7 @@ export default function PuntoCard({ punto, onStatusChange, onDelete, onAddFollow
             <CardTitle className="text-lg leading-tight mt-2 font-headline flex-grow">
               {punto.description}
             </CardTitle>
-            {isAdmin && onDescriptionChange && (
+            {onDescriptionChange && (
               <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary shrink-0 mt-1" onClick={() => {
                 setNewDescription(punto.description);
                 setEditDialogOpen(true);
