@@ -1,4 +1,5 @@
 
+'use client';
 
 import { Punto, RegistroOperativo, TramoRecord, HeadcountRecord, EquipoMovilRecord, PlantillaEspecial, KpiLogistica } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
