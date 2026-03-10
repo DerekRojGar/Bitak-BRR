@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 interface AdminContextType {
   isAdmin: boolean;
@@ -10,11 +10,22 @@ interface AdminContextType {
 
 const AdminContext = createContext<AdminContextType | undefined>(undefined);
 
+const ADMIN_STORAGE_KEY = 'benigno-rojas-admin-session';
+
 export function AdminProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
 
+  // On mount, check if the admin session is active in localStorage.
+  useEffect(() => {
+    const storedIsAdmin = localStorage.getItem(ADMIN_STORAGE_KEY);
+    if (storedIsAdmin === 'true') {
+      setIsAdmin(true);
+    }
+  }, []);
+
   const login = (user: string, pass: string): boolean => {
     if (user === '21677' && pass === 'Benigno') {
+      localStorage.setItem(ADMIN_STORAGE_KEY, 'true');
       setIsAdmin(true);
       return true;
     }
@@ -22,6 +33,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
+    localStorage.removeItem(ADMIN_STORAGE_KEY);
     setIsAdmin(false);
   };
 
