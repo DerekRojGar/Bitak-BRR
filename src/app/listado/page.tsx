@@ -122,8 +122,8 @@ export default function ListadoPage() {
     exportPuntosToCSV(sortedPuntos, 'Listado_Puntos');
   };
 
-  const handleExportPDF = () => {
-      exportPuntosToPDF(sortedPuntos);
+  const handleExportPDF = async () => {
+      await exportPuntosToPDF(sortedPuntos);
   };
 
   if (!isMounted || !isLoaded) {

@@ -1,11 +1,8 @@
-
 'use client';
 
 import { Punto, RegistroOperativo, TramoRecord, HeadcountRecord, EquipoMovilRecord, PlantillaEspecial, KpiLogistica } from './types';
 import { format, parseISO, differenceInDays, isBefore, startOfDay, isValid } from 'date-fns';
 import JSZip from 'jszip';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
 
 // Extend jsPDF type
 declare module 'jspdf' {
@@ -98,8 +95,11 @@ const getSemaforoStatusForPDF = (punto: Punto, today: Date): string => {
     return 'En Tiempo';
 };
 
-const getPuntosPDFContent = (puntos: Punto[]) => {
+const getPuntosPDFContent = async (puntos: Punto[]) => {
     if (!puntos || puntos.length === 0) return;
+
+    const { default: jsPDF } = await import('jspdf');
+    await import('jspdf-autotable');
 
     const doc = new jsPDF({ orientation: 'landscape' });
     const today = new Date();
@@ -224,7 +224,7 @@ const createAndDownloadCSV = (content: string | null, baseFileName: string) => {
 };
 
 export function exportPuntosToCSV(puntos: Punto[], baseFileName: string = 'Listado_Puntos') { createAndDownloadCSV(getPuntosCSVContent(puntos), baseFileName); }
-export function exportPuntosToPDF(puntos: Punto[]) { getPuntosPDFContent(puntos); }
+export async function exportPuntosToPDF(puntos: Punto[]) { await getPuntosPDFContent(puntos); }
 export function exportOperativoToCSV(registros: RegistroOperativo[]) { createAndDownloadCSV(getOperativoCSVContent(registros), 'Reporte_Ausentismo'); }
 export function exportTramosToCSV(records: TramoRecord[]) { createAndDownloadCSV(getTramosCSVContent(records), 'Inventario_Tramos'); }
 export function exportHeadcountToCSV(records: HeadcountRecord[]) { createAndDownloadCSV(getHeadcountCSVContent(records), 'Bitacora_HC'); }
