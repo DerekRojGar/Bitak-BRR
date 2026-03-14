@@ -28,16 +28,8 @@ const triggerDownload = (blob: Blob, fileName: string) => {
   link.style.visibility = 'hidden';
   document.body.appendChild(link);
   link.click();
-
-  // Use a timeout to clean up after the download has started.
-  // This prevents a race condition where the link is removed before the browser
-  // has processed the click event.
-  setTimeout(() => {
-    if (document.body.contains(link)) {
-        document.body.removeChild(link);
-    }
-    URL.revokeObjectURL(url);
-  }, 100);
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 };
 
 const getPuntosCSVContent = (puntos: Punto[]): string | null => {
